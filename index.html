@@ -970,7 +970,20 @@
         import { getFirestore, doc, setDoc, addDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'agri-field-ops-lina-v1';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const envFirebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const MANUAL_FIREBASE_CONFIG = {
+            // ضع بيانات مشروعك من Firebase Console -> Project settings -> Your apps هنا عند الربط الخارجي
+             apiKey: "AIzaSyBSYbToBBKgMUz-arI1k-TQQs9ftXfY6t4",
+  authDomain: "agri-field-ops.firebaseapp.com",
+  databaseURL: "https://agri-field-ops-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "agri-field-ops",
+  storageBucket: "agri-field-ops.firebasestorage.app",
+  messagingSenderId: "1054433899942",
+  appId: "1:1054433899942:web:55a82f05ed7d0e594f0b67"
+};
+        const firebaseConfig = (envFirebaseConfig && envFirebaseConfig.apiKey)
+            ? envFirebaseConfig
+            : (MANUAL_FIREBASE_CONFIG.apiKey ? MANUAL_FIREBASE_CONFIG : null);
 
         let db = null;
         let auth = null;
@@ -3042,9 +3055,9 @@
             populateDropdowns();
             renderAll();
 
-            if (!firebaseConfig) {
+            if (!firebaseConfig || !firebaseConfig.apiKey) {
                 const statusText = document.getElementById('sync-status-text');
-                if (statusText) statusText.textContent = 'وضع التخزين المحلي النشط';
+                if (statusText) statusText.textContent = 'وضع التخزين المحلي النشط (أضف firebaseConfig لتفعيل السحابة)';
                 return;
             }
 
@@ -3055,7 +3068,7 @@
 
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
+                } else if (!window.appState.farmAccount || !window.appState.farmAccount.email) {
                     await signInAnonymously(auth);
                 }
 
