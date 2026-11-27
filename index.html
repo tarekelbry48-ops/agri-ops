@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة إدارة العمليات الزراعية الميدانية</title>
+    <!-- تحميل Tailwind CSS للتصميم المتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خط Cairo العربي الاحترافي -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        agri: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            300: '#86efac',
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f4f7f5;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* تحسين شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .tab-active {
+            background-color: #15803d;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(21, 128, 61, 0.25);
+        }
+        .pulse-dot {
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.85); opacity: 1; }
+            50% { transform: scale(1.25); opacity: 0.5; }
+            100% { transform: scale(0.85); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-20 md:pb-8">
+
+    <!-- شريط التنبيهات العلوي (Toast Notification) -->
+    <div id="toast-container" class="fixed top-4 left-4 right-4 md:left-auto md:right-6 md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- الهيدر العلوي -->
+    <header class="bg-gradient-to-l from-agri-900 via-agri-800 to-agri-700 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/15 p-2.5 rounded-xl backdrop-blur-sm border border-white/20">
+                    <i data-lucide="sprout" class="w-7 h-7 text-agri-200"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg md:text-xl font-extrabold tracking-tight leading-tight">منظومة العمليات الزراعية</h1>
+                    <div class="flex items-center gap-2 text-xs text-agri-100 mt-0.5">
+                        <span id="sync-indicator" class="inline-block w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
+                        <span id="sync-status-text">جاري الاتصال بسحابة Firebase...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- زر إدارة الفريق (المهندسين والفنيين) -->
+                <button onclick="openTeamModal()" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition text-white text-xs md:text-sm font-semibold px-3.5 py-2 rounded-xl border border-white/20">
+                    <i data-lucide="users-cog" class="w-4 h-4"></i>
+                    <span>تخصيص الفريق (24)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- شريط التبويبات الرئيسي (Desktop & Tablet) -->
+        <nav class="bg-white border-b border-slate-200 shadow-sm overflow-x-auto">
+            <div class="max-w-7xl mx-auto px-3 py-2 flex items-center gap-2 min-w-max">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="tab-btn tab-active flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>لوحة المتابعة اللحظية</span>
+                </button>
+                <button onclick="switchTab('attendance')" id="nav-attendance" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition-all">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                    <span>الحضور والانصراف (24)</span>
+                </button>
+                <button onclick="switchTab('irrigation')" id="nav-irrigation" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition-all">
+                    <i data-lucide="droplets" class="w-4 h-4"></i>
+                    <span>تقرير الري اليومي</span>
+                </button>
+                <button onclick="switchTab('reports')" id="nav-reports" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition-all">
+                    <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                    <span>تقارير عمل المهندسين</span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-7xl mx-auto px-4 pt-6">
+
+        <!-- ==================== 1. قسم لوحة المتابعة اللحظية (Dashboard) ==================== -->
+        <section id="section-dashboard" class="space-y-6">
+            <!-- شريط الفلترة العلوي للوحة المتابعة -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="activity" class="w-5 h-5 text-agri-700"></i>
+                    <h2 class="font-bold text-slate-800 text-base md:text-lg">ملخص الأداء الميداني المباشر</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                    <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 flex-1 sm:flex-initial">
+                        <label class="text-xs font-semibold text-slate-500">التاريخ:</label>
+                        <input type="date" id="dash-date-filter" onchange="renderDashboard()" class="bg-transparent text-sm font-bold text-slate-700 focus:outline-none">
+                    </div>
+                    <select id="dash-sector-filter" onchange="renderDashboard()" class="bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 focus:outline-none focus:border-agri-600">
+                        <option value="ALL">جميع القطاعات (8)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- البطاقات الإحصائية الحية (4 بطاقات) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- بطاقة حضور المهندسين -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-bold text-slate-500">حضور المهندسين اليوم</p>
+                            <div class="flex items-baseline gap-1.5 mt-2">
+                                <span id="stat-eng-present" class="text-3xl font-extrabold text-agri-700">0</span>
+                                <span class="text-sm font-bold text-slate-400">/ 8 مهندسين</span>
+                            </div>
+                        </div>
+                        <div class="bg-agri-100 p-3 rounded-xl text-agri-700">
+                            <i data-lucide="hard-hat" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full mt-4 overflow-hidden">
+                        <div id="bar-eng-present" class="bg-agri-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- بطاقة حضور الفنيين -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-bold text-slate-500">حضور الفنيين اليوم</p>
+                            <div class="flex items-baseline gap-1.5 mt-2">
+                                <span id="stat-tech-present" class="text-3xl font-extrabold text-emerald-600">0</span>
+                                <span class="text-sm font-bold text-slate-400">/ 16 فني</span>
+                            </div>
+                        </div>
+                        <div class="bg-emerald-100 p-3 rounded-xl text-emerald-700">
+                            <i data-lucide="wrench" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full mt-4 overflow-hidden">
+                        <div id="bar-tech-present" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- بطاقة كميات المياه وساعات التشغيل -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-bold text-slate-500">كمية المياه المنصرفة</p>
+                            <div class="flex items-baseline gap-1.5 mt-2">
+                                <span id="stat-water-total" class="text-3xl font-extrabold text-sky-600">0</span>
+                                <span class="text-sm font-bold text-slate-400">م³</span>
+                            </div>
+                        </div>
+                        <div class="bg-sky-100 p-3 rounded-xl text-sky-600">
+                            <i data-lucide="waves" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-500 mt-3 flex items-center gap-1">
+                        <i data-lucide="clock" class="w-3.5 h-3.5 text-sky-500"></i>
+                        <span>إجمالي ساعات التشغيل: <strong id="stat-hours-total" class="text-slate-700">0</strong> ساعة</span>
+                    </p>
+                </div>
+
+                <!-- بطاقة تقارير المهندسين المرفوعة -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-bold text-slate-500">تقارير العمل المرفوعة</p>
+                            <div class="flex items-baseline gap-1.5 mt-2">
+                                <span id="stat-reports-count" class="text-3xl font-extrabold text-amber-600">0</span>
+                                <span class="text-sm font-bold text-slate-400">/ 8 تقارير</span>
+                            </div>
+                        </div>
+                        <div class="bg-amber-100 p-3 rounded-xl text-amber-600">
+                            <i data-lucide="file-check-2" class="w-6 h-6"></i>
+                        </div>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-500 mt-3">
+                        حالة الأعطال المرصودة: <strong id="stat-alerts-count" class="text-rose-600">0</strong> تنبيه
+                    </p>
+                </div>
+            </div>
+
+            <!-- اختصارات التسجيل السريع من الهاتف -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <button onclick="switchTab('attendance')" class="flex items-center justify-between p-4 bg-agri-700 hover:bg-agri-800 text-white rounded-2xl shadow-sm transition active:scale-[0.99]">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-white/20 p-2.5 rounded-xl"><i data-lucide="user-plus" class="w-5 h-5"></i></div>
+                        <div class="text-right">
+                            <div class="font-bold text-sm">تسجيل حضور / انصراف</div>
+                            <div class="text-xs text-agri-100">تسجيل فردي أو جماعي للفريق</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+
+                <button onclick="switchTab('irrigation')" class="flex items-center justify-between p-4 bg-sky-700 hover:bg-sky-800 text-white rounded-2xl shadow-sm transition active:scale-[0.99]">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-white/20 p-2.5 rounded-xl"><i data-lucide="droplet" class="w-5 h-5"></i></div>
+                        <div class="text-right">
+                            <div class="font-bold text-sm">إدخال تقرير الري اليومي</div>
+                            <div class="text-xs text-sky-100">قراءة العدادات وحالة الشبكة</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+
+                <button onclick="switchTab('reports')" class="flex items-center justify-between p-4 bg-amber-600 hover:bg-amber-700 text-white rounded-2xl shadow-sm transition active:scale-[0.99]">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-white/20 p-2.5 rounded-xl"><i data-lucide="file-text" class="w-5 h-5"></i></div>
+                        <div class="text-right">
+                            <div class="font-bold text-sm">رفع تقرير عمل مهندس</div>
+                            <div class="text-xs text-amber-100">المهام، المحصول، وخطة الغد</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- جدول آخر الحركات اللحظية على مستوى المزرعة -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-agri-600"></span>
+                        <h3 class="font-bold text-slate-800">آخر التحديثات الميدانية المسجلة لحظياً</h3>
+                    </div>
+                    <span class="text-xs text-slate-500 font-semibold">يظهر فوراً على جميع الهواتف</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                                <th class="py-3 px-4">الوقت</th>
+                                <th class="py-3 px-4">نوع السجل</th>
+                                <th class="py-3 px-4">القطاع</th>
+                                <th class="py-3 px-4">المسؤول / الفرد</th>
+                                <th class="py-3 px-4">التفاصيل المختصرة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="live-feed-tbody" class="divide-y divide-slate-100 text-sm">
+                            <tr>
+                                <td colspan="5" class="py-8 text-center text-slate-400">جاري تحميل التحديثات المباشرة...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. قسم الحضور والانصراف (8 مهندسين + 16 فني) ==================== -->
+        <section id="section-attendance" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- نموذج التسجيل -->
+                <div class="lg:col-span-5 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 h-fit">
+                    <div class="flex items-center gap-2.5 pb-4 mb-4 border-b border-slate-100">
+                        <div class="bg-agri-100 p-2 rounded-xl text-agri-700">
+                            <i data-lucide="user-check" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-slate-800 text-base">تسجيل الحضور والانصراف</h2>
+                            <p class="text-xs text-slate-500">اختر الفرد أو سجل المهندس وفنيّيه دفعة واحدة</p>
+                        </div>
+                    </div>
+
+                    <form id="attendance-form" onsubmit="handleAttendanceSubmit(event)" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">التاريخ</label>
+                                <input type="date" id="att-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-agri-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">نوع الحركة</label>
+                                <select id="att-status" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:border-agri-600 bg-white">
+                                    <option value="حاضر">✅ حضور</option>
+                                    <option value="انصراف">🚪 انصراف</option>
+                                    <option value="مأمورية">🚗 مأمورية خارجية</option>
+                                    <option value="إجازة">🌴 إجازة رسمية</option>
+                                    <option value="غياب">❌ غياب</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">اختر المهندس أو الفني (24 فرد)</label>
+                            <select id="att-person" onchange="onAttendancePersonChange()" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-agri-600 bg-white">
+                                <!-- يُملأ تلقائياً من قائمة الفريق -->
+                            </select>
+                            <p id="att-person-meta" class="text-xs text-agri-700 font-semibold mt-1.5 bg-agri-50 px-3 py-1.5 rounded-lg border border-agri-100"></p>
+                        </div>
+
+                        <!-- خيار التسجيل الجماعي السريع للمهندس وفنييه الاثنين -->
+                        <div id="bulk-team-box" class="bg-emerald-50/80 border border-emerald-200 p-3.5 rounded-xl space-y-2.5">
+                            <label class="flex items-start gap-2.5 cursor-pointer">
+                                <input type="checkbox" id="att-bulk-team" onchange="toggleBulkTeamControls()" class="mt-1 w-4 h-4 text-agri-600 rounded focus:ring-agri-500">
+                                <div>
+                                    <span class="block text-xs font-extrabold text-emerald-900">التسجيل الجماعي السريع للفريق (المهندس + 2 فني)</span>
+                                    <span id="bulk-team-names" class="block text-xs text-emerald-700 mt-0.5">حدد حالة كل فرد أدناه وسجل للجميع بضغطة واحدة.</span>
+                                </div>
+                            </label>
+                            <!-- أزرار تحديد حالة سريعة لكل فرد في الفريق -->
+                            <div id="bulk-team-members" class="hidden space-y-2 pt-2 border-t border-emerald-200/80"></div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات (تأخير / سبب إجازة / موقع)</label>
+                            <input type="text" id="att-notes" placeholder="مثال: حضور في الموعد المحدد..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-agri-600">
+                        </div>
+
+                        <button type="submit" id="btn-submit-att" class="w-full bg-agri-700 hover:bg-agri-800 active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span id="btn-submit-att-text">حفظ وإرسال لجميع الهواتف</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- جدول سجلات الحضور والانصراف -->
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
+                    <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-800">سجل الحضور والانصراف المباشر</h3>
+                            <p class="text-xs text-slate-500">تحديث تلقائي فوري عند تسجيل أي فرد</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="att-search-input" oninput="renderAttendanceTable()" placeholder="بحث بالاسم أو القطاع..." class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold w-36 sm:w-44 focus:outline-none focus:border-agri-600">
+                            <input type="date" id="att-filter-date" onchange="renderAttendanceTable()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold">
+                            <button onclick="exportToCSV('attendance')" class="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>تصدير Excel</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                                    <th class="py-3 px-3">الكود والاسم</th>
+                                    <th class="py-3 px-3">الصفة / القطاع</th>
+                                    <th class="py-3 px-3">الحالة</th>
+                                    <th class="py-3 px-3">الوقت</th>
+                                    <th class="py-3 px-3">ملاحظات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-tbody" class="divide-y divide-slate-100 text-xs md:text-sm">
+                                <tr><td colspan="5" class="py-8 text-center text-slate-400">لا توجد سجلات لهذا التاريخ</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. قسم تقرير الري اليومي ==================== -->
+        <section id="section-irrigation" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- نموذج تقرير الري -->
+                <div class="lg:col-span-5 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 h-fit">
+                    <div class="flex items-center gap-2.5 pb-4 mb-4 border-b border-slate-100">
+                        <div class="bg-sky-100 p-2 rounded-xl text-sky-700">
+                            <i data-lucide="droplets" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-slate-800 text-base">إدخال تقرير الري اليومي</h2>
+                            <p class="text-xs text-slate-500">حساب تلقائي لكميات المياه ومقارنتها بالمقنن</p>
+                        </div>
+                    </div>
+
+                    <form id="irrigation-form" onsubmit="handleIrrigationSubmit(event)" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">التاريخ</label>
+                                <input type="date" id="irr-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-sky-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">المهندس المسؤول</label>
+                                <select id="irr-engineer" onchange="onIrrEngineerChange()" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:border-sky-600"></select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">القطاع / الحوشة</label>
+                                <input type="text" id="irr-sector" required placeholder="مثال: قطاع 1 - حوشة أ" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-sky-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">المحصول</label>
+                                <input type="text" id="irr-crop" required placeholder="مثال: موالح / عنب / نخيل" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-sky-600">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">قراءة العداد (بداية)</label>
+                                <input type="number" step="0.1" id="irr-meter-start" oninput="calculateWater()" required placeholder="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-sky-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">قراءة العداد (نهاية)</label>
+                                <input type="number" step="0.1" id="irr-meter-end" oninput="calculateWater()" required placeholder="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-sky-600">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">المقنن المخطط (م³)</label>
+                                <input type="number" step="0.1" id="irr-planned" oninput="calculateWater()" required placeholder="مثال: 200" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-sky-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">ساعات التشغيل</label>
+                                <input type="number" step="0.5" id="irr-hours" required placeholder="مثال: 4.5" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-sky-600">
+                            </div>
+                        </div>
+
+                        <!-- صندوق الحساب التلقائي الفوري للمياه -->
+                        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 grid grid-cols-2 gap-2 text-center">
+                            <div>
+                                <span class="block text-[11px] font-bold text-sky-700">كمية المياه الفعلية</span>
+                                <span id="calc-actual-water" class="text-lg font-extrabold text-sky-900">0 م³</span>
+                            </div>
+                            <div class="border-r border-sky-200">
+                                <span class="block text-[11px] font-bold text-sky-700">الفرق عن المقنن</span>
+                                <span id="calc-water-diff" class="text-lg font-extrabold text-slate-700">0 م³</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">ضغط التشغيل (Bar)</label>
+                                <input type="number" step="0.1" id="irr-pressure" required placeholder="مثال: 1.8" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-sky-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">حالة الشبكة والفلاتر</label>
+                                <select id="irr-network-status" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:border-sky-600">
+                                    <option value="طبيعية">🟢 طبيعية</option>
+                                    <option value="تم غسيل الفلاتر">🔵 تم غسيل الفلاتر</option>
+                                    <option value="انخفاض ضغط">🟡 انخفاض ضغط</option>
+                                    <option value="عطل / كسر">🔴 عطل / كسر بالشبكة</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الأعطال والصيانة المنفذة</label>
+                            <textarea id="irr-notes" rows="2" placeholder="اذكر أي كسر مواسير، انسداد نقاطات، أو صيانة محابس تمت اليوم..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-sky-600"></textarea>
+                        </div>
+
+                        <button type="submit" id="btn-submit-irr" class="w-full bg-sky-700 hover:bg-sky-800 active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>حفظ تقرير الري ومشاركته</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- جدول تقارير الري اليومية -->
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
+                    <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-800">سجل تقارير الري اليومية</h3>
+                            <p class="text-xs text-slate-500">إجمالي الكميات وساعات التشغيل لجميع القطاعات</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="date" id="irr-filter-date" onchange="renderIrrigationTable()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold">
+                            <button onclick="exportToCSV('irrigation')" class="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>تصدير Excel</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-xs font-bold border-b border-slate-200">
+                                    <th class="py-3 px-3">المهندس / القطاع</th>
+                                    <th class="py-3 px-3">المحصول</th>
+                                    <th class="py-3 px-3">الساعات</th>
+                                    <th class="py-3 px-3">الكمية الفعلية</th>
+                                    <th class="py-3 px-3">الضغط وحالة الشبكة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="irrigation-tbody" class="divide-y divide-slate-100 text-xs md:text-sm">
+                                <tr><td colspan="5" class="py-8 text-center text-slate-400">لا توجد تقارير ري مسجلة لهذا التاريخ</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 4. قسم تقرير عمل المهندسين (8 مهندسين) ==================== -->
+        <section id="section-reports" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- نموذج تقرير المهندس -->
+                <div class="lg:col-span-5 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 h-fit">
+                    <div class="flex items-center gap-2.5 pb-4 mb-4 border-b border-slate-100">
+                        <div class="bg-amber-100 p-2 rounded-xl text-amber-700">
+                            <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-slate-800 text-base">تقرير الإنجاز اليومي للمهندس</h2>
+                            <p class="text-xs text-slate-500">توثيق الأعمال الميدانية وتقييم الفنيين التابعين</p>
+                        </div>
+                    </div>
+
+                    <form id="work-report-form" onsubmit="handleWorkReportSubmit(event)" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">التاريخ</label>
+                                <input type="date" id="rep-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-amber-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">اسم المهندس</label>
+                                <select id="rep-engineer" onchange="onRepEngineerChange()" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:border-amber-600"></select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">القطاع المسؤول</label>
+                                <input type="text" id="rep-sector" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-slate-50 focus:outline-none focus:border-amber-600">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">تقييم الفنيين التابعين (2)</label>
+                                <select id="rep-tech-eval" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white focus:outline-none focus:border-amber-600">
+                                    <option value="ممتاز">⭐ ممتاز</option>
+                                    <option value="جيد جداً">👍 جيد جداً</option>
+                                    <option value="جيد">👌 جيد</option>
+                                    <option value="يحتاج متابعة">⚠️ يحتاج متابعة</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">المهام المنفذة اليوم</label>
+                            <textarea id="rep-tasks" rows="2" required placeholder="مثال: الإشراف على برنامج التسميد والري، متابعة صيانة خطوط التنقيط..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-600"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">الموقف الفني للمحصول والآفات</label>
+                            <textarea id="rep-crop-status" rows="2" required placeholder="الحالة العامة للنمو، رصد أي إصابات حشرية أو فطرية أو إجهاد مائي..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-600"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">المعوقات والاحتياجات العاجلة</label>
+                            <input type="text" id="rep-obstacles" placeholder="قطع غيار، أسمدة، مبيدات، أو لا يوجد..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-600">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">خطة عمل الغد</label>
+                            <input type="text" id="rep-tomorrow" required placeholder="أهم أولويات العمل ليوم غد..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-amber-600">
+                        </div>
+
+                        <button type="submit" id="btn-submit-rep" class="w-full bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>رفع تقرير المهندس الآن</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- عرض تقارير المهندسين -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-800">تقارير المهندسين المرفوعة</h3>
+                            <p class="text-xs text-slate-500">متابعة إنجازات القطاعات الثمانية لحظة بلحظة</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="date" id="rep-filter-date" onchange="renderWorkReportsList()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold">
+                            <button onclick="exportToCSV('reports')" class="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>تصدير Excel</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="work-reports-container" class="space-y-3">
+                        <div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">
+                            لا توجد تقارير عمل مرفوعة لهذا التاريخ
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- شريط التنقل السفلي للهواتف (Mobile Bottom Bar) -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg z-30 grid grid-cols-4 py-1.5 px-1">
+        <button onclick="switchTab('dashboard')" id="mob-nav-dashboard" class="mob-tab-btn flex flex-col items-center justify-center py-1 text-agri-700 font-bold">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            <span class="text-[10px] mt-0.5">المتابعة</span>
+        </button>
+        <button onclick="switchTab('attendance')" id="mob-nav-attendance" class="mob-tab-btn flex flex-col items-center justify-center py-1 text-slate-500 font-semibold">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+            <span class="text-[10px] mt-0.5">الحضور</span>
+        </button>
+        <button onclick="switchTab('irrigation')" id="mob-nav-irrigation" class="mob-tab-btn flex flex-col items-center justify-center py-1 text-slate-500 font-semibold">
+            <i data-lucide="droplets" class="w-5 h-5"></i>
+            <span class="text-[10px] mt-0.5">الري</span>
+        </button>
+        <button onclick="switchTab('reports')" id="mob-nav-reports" class="mob-tab-btn flex flex-col items-center justify-center py-1 text-slate-500 font-semibold">
+            <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+            <span class="text-[10px] mt-0.5">التقارير</span>
+        </button>
+    </nav>
+
+    <!-- ==================== نافذة تخصيص أسماء المهندسين والفنيين (Modal) ==================== -->
+    <div id="team-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 bg-agri-800 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="users-cog" class="w-5 h-5 text-agri-200"></i>
+                    <h3 class="font-bold text-base">تخصيص أسماء الفريق والقطاعات (8 مهندسين + 16 فني)</h3>
+                </div>
+                <button onclick="closeTeamModal()" class="p-1.5 hover:bg-white/20 rounded-lg transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="p-4 bg-agri-50 border-b border-agri-100 text-xs text-agri-900 font-semibold">
+                عدّل الأسماء الحقيقية للمهندسين والفنيين والقطاعات هنا، وسيتم تحديثها فوراً على جميع الهواتف المتصلة.
+            </div>
+
+            <div id="team-editor-list" class="p-4 overflow-y-auto space-y-4 flex-1">
+                <!-- يتم توليد بطاقات المهندسين وفنييهم تلقائياً -->
+            </div>
+
+            <div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3">
+                <button onclick="closeTeamModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-100">إلغاء</button>
+                <button onclick="saveTeamConfig()" id="btn-save-team" class="px-5 py-2 rounded-xl bg-agri-700 hover:bg-agri-800 text-white font-bold text-sm shadow-sm flex items-center gap-2">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>حفظ التعديلات للجميع</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== كود Firebase والمنطق التفاعلي ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, setDoc, addDoc, onSnapshot, collection, query, orderBy, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // إعدادات مشروع Firebase الخاصة بك
+        const firebaseConfig = {
+  apiKey: "AIzaSyBSYbToBBKgMUz-arI1k-TQQs9ftXfY6t4",
+  authDomain: "agri-field-ops.firebaseapp.com",
+  databaseURL: "https://agri-field-ops-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "agri-field-ops",
+  storageBucket: "agri-field-ops.firebasestorage.app",
+  messagingSenderId: "1054433899942",
+  appId: "1:1054433899942:web:55a82f05ed7d0e594f0b67"
+};
+        let db = null;
+
+        // البيانات الافتراضية للفريق (8 مهندسين + 16 فني بمعدل 2 فني لكل مهندس)
+        const DEFAULT_TEAM = [
+            { id: 'ENG-01', name: 'م. أحمد محمود', sector: 'قطاع 1', crop: 'موالح', techs: [{ id: 'TEC-01', name: 'فني/ سيد علي' }, { id: 'TEC-02', name: 'فني/ محمود حسن' }] },
+            { id: 'ENG-02', name: 'م. محمد إبراهيم', sector: 'قطاع 2', crop: 'عنب', techs: [{ id: 'TEC-03', name: 'فني/ كريم عادل' }, { id: 'TEC-04', name: 'فني/ طارق سعيد' }] },
+            { id: 'ENG-03', name: 'م. مصطفى كامل', sector: 'قطاع 3', crop: 'نخيل', techs: [{ id: 'TEC-05', name: 'فني/ وليد جمال' }, { id: 'TEC-06', name: 'فني/ هاني فاروق' }] },
+            { id: 'ENG-04', name: 'م. عمر عبد العزيز', sector: 'قطاع 4', crop: 'مانجو', techs: [{ id: 'TEC-07', name: 'فني/ سامح نبيل' }, { id: 'TEC-08', name: 'فني/ إسلام فتحي' }] },
+            { id: 'ENG-05', name: 'م. خالد السيد', sector: 'قطاع 5', crop: 'زيتون', techs: [{ id: 'TEC-09', name: 'فني/ رضا عبد الله' }, { id: 'TEC-10', name: 'فني/ ياسر محمد' }] },
+            { id: 'ENG-06', name: 'م. حسام الدين', sector: 'قطاع 6', crop: 'رمان', techs: [{ id: 'TEC-11', name: 'فني/ عماد حمدي' }, { id: 'TEC-12', name: 'فني/ أشرف زكي' }] },
+            { id: 'ENG-07', name: 'م. تامر صلاح', sector: 'قطاع 7', crop: 'خضر وصوب', techs: [{ id: 'TEC-13', name: 'فني/ ناصر فؤاد' }, { id: 'TEC-14', name: 'فني/ حمدي سالم' }] },
+            { id: 'ENG-08', name: 'م. شريف عبد الرحمن', sector: 'قطاع 8', crop: 'محاصيل حقلية', techs: [{ id: 'TEC-15', name: 'فني/ مجدي أنور' }, { id: 'TEC-16', name: 'فني/ علاء صبري' }] }
+        ];
+
+        // حالة التطبيق في الذاكرة (تتحدث لحظياً عبر onSnapshot)
+        window.appState = {
+            team: JSON.parse(JSON.stringify(DEFAULT_TEAM)),
+            attendance: [],
+            irrigation: [],
+            reports: []
+        };
+
+        // الحصول على تاريخ اليوم بصيغة YYYY-MM-DD
+        function getTodayStr() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now - offset).toISOString().split('T')[0];
+        }
+
+        // إشعارات Toast أنيقة بدلاً من alert()
+        window.showToast = function(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = type === 'success' 
+                ? 'bg-agri-800 text-white border-agri-600' 
+                : type === 'error' 
+                ? 'bg-rose-700 text-white border-rose-500' 
+                : 'bg-slate-800 text-white border-slate-600';
+
+            toast.className = `${colors} border px-4 py-3 rounded-xl shadow-lg text-sm font-bold flex items-center justify-between gap-3 transition-all duration-300 transform translate-y-0 opacity-100 pointer-events-auto`;
+            toast.innerHTML = `
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white">✕</button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        };
+
+        // تهيئة التواريخ الافتراضية في جميع الحقول
+        function initDates() {
+            const today = getTodayStr();
+            ['dash-date-filter', 'att-date', 'att-filter-date', 'irr-date', 'irr-filter-date', 'rep-date', 'rep-filter-date'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = today;
+            });
+        }
+
+        // تحديث القوائم المنسدلة بناءً على بيانات الفريق
+        window.populateDropdowns = function() {
+            const team = window.appState.team;
+
+            // 1. فلتر القطاعات في الداشبورد
+            const dashSector = document.getElementById('dash-sector-filter');
+            const currentSectorVal = dashSector.value;
+            dashSector.innerHTML = `<option value="ALL">جميع القطاعات (${team.length})</option>` +
+                team.map(e => `<option value="${e.sector}">${e.sector} (${e.name})</option>`).join('');
+            if (currentSectorVal) dashSector.value = currentSectorVal;
+
+            // 2. قائمة الأفراد في الحضور والانصراف (مجمعة حسب القطاع/المهندس)
+            const attPerson = document.getElementById('att-person');
+            attPerson.innerHTML = team.map(eng => `
+                <optgroup label="📍 ${eng.sector} - فريق ${eng.name}">
+                    <option value="${eng.id}" data-role="مهندس" data-sector="${eng.sector}" data-eng-id="${eng.id}">👷 ${eng.id} | ${eng.name} (مهندس)</option>
+                    ${eng.techs.map(t => `
+                        <option value="${t.id}" data-role="فني" data-sector="${eng.sector}" data-eng-id="${eng.id}">🔧 ${t.id} | ${t.name} (فني يتبع ${eng.name})</option>
+                    `).join('')}
+                </optgroup>
+            `).join('');
+            onAttendancePersonChange();
+
+            // 3. قائمة المهندسين في تقرير الري وتقرير العمل
+            const engOptions = team.map(e => `<option value="${e.id}" data-name="${e.name}" data-sector="${e.sector}" data-crop="${e.crop}">${e.id} | ${e.name} (${e.sector})</option>`).join('');
+            document.getElementById('irr-engineer').innerHTML = engOptions;
+            document.getElementById('rep-engineer').innerHTML = engOptions;
+            onIrrEngineerChange();
+            onRepEngineerChange();
+        };
+
+        // عند تغيير الشخص المختار في نموذج الحضور
+        window.onAttendancePersonChange = function() {
+            const select = document.getElementById('att-person');
+            const selectedOpt = select.options[select.selectedIndex];
+            if (!selectedOpt) return;
+
+            const role = selectedOpt.getAttribute('data-role');
+            const sector = selectedOpt.getAttribute('data-sector');
+            const engId = selectedOpt.getAttribute('data-eng-id');
+            const engObj = window.appState.team.find(e => e.id === engId);
+
+            document.getElementById('att-person-meta').textContent = `الموقع: ${sector} | الصفة: ${role} | المسؤول: ${engObj ? engObj.name : '-'}`;
+
+            const bulkBox = document.getElementById('bulk-team-box');
+            const bulkCheck = document.getElementById('att-bulk-team');
+            const membersContainer = document.getElementById('bulk-team-members');
+
+            if (role === 'مهندس' && engObj) {
+                bulkBox.classList.remove('hidden');
+                const members = [
+                    { id: engObj.id, name: engObj.name, role: 'مهندس' },
+                    { id: engObj.techs[0].id, name: engObj.techs[0].name, role: 'فني 1' },
+                    { id: engObj.techs[1].id, name: engObj.techs[1].name, role: 'فني 2' }
+                ];
+                document.getElementById('bulk-team-names').textContent = `يشمل: ${engObj.name} + ${engObj.techs[0].name} و ${engObj.techs[1].name}`;
+                membersContainer.innerHTML = members.map(m => `
+                    <div class="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-emerald-200/80">
+                        <span class="text-xs font-bold text-slate-800 truncate">${m.name}</span>
+                        <select id="bulk-status-${m.id}" class="px-2 py-1 rounded-md border border-slate-300 text-xs font-bold bg-slate-50 focus:outline-none">
+                            <option value="حاضر">✅ حاضر</option>
+                            <option value="انصراف">🚪 انصراف</option>
+                            <option value="مأمورية">🚗 مأمورية</option>
+                            <option value="إجازة">🌴 إجازة</option>
+                            <option value="غياب">❌ غياب</option>
+                        </select>
+                    </div>
+                `).join('');
+            } else {
+                bulkBox.classList.add('hidden');
+                bulkCheck.checked = false;
+                membersContainer.classList.add('hidden');
+            }
+            toggleBulkTeamControls();
+        };
+
+        window.toggleBulkTeamControls = function() {
+            const isBulk = document.getElementById('att-bulk-team').checked;
+            const membersContainer = document.getElementById('bulk-team-members');
+            const btnText = document.getElementById('btn-submit-att-text');
+            if (isBulk) {
+                membersContainer.classList.remove('hidden');
+                btnText.textContent = 'تسجيل للجميع بضغطة واحدة (3 أفراد)';
+            } else {
+                membersContainer.classList.add('hidden');
+                btnText.textContent = 'حفظ وإرسال لجميع الهواتف';
+            }
+        };
+        // ==================== المزامنة اللحظية المباشرة مع Firebase Firestore ====================
+        function updateSyncBanner(isConnected, customMsg) {
+            const indicator = document.getElementById('sync-indicator');
+            const statusText = document.getElementById('sync-status-text');
+            if (isConnected) {
+                indicator.className = 'inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot';
+                statusText.textContent = customMsg || 'متصل بالسحابة لحظياً (Firebase Live)';
+            } else {
+                indicator.className = 'inline-block w-2.5 h-2.5 rounded-full bg-rose-500';
+                statusText.textContent = customMsg || 'تنبيه: يرجى التأكد من تفعيل Firestore Database في وضع Test Mode';
+            }
+        }
+
+        async function initFirebaseSync() {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+
+                populateDropdowns();
+                renderAll();
+
+                // التحقق من مجموعة agri_team وتعبئتها بالقائمة الافتراضية عند أول تشغيل
+                const teamCol = collection(db, 'agri_team');
+                const teamSnapshot = await getDocs(teamCol);
+                if (teamSnapshot.empty) {
+                    for (let i = 0; i < DEFAULT_TEAM.length; i++) {
+                        const eng = DEFAULT_TEAM[i];
+                        await setDoc(doc(db, 'agri_team', eng.id), { ...eng, order: i + 1 });
+                    }
+                }
+
+                startRealtimeListeners();
+            } catch (err) {
+                console.error("Firebase Init Error:", err);
+                updateSyncBanner(false, 'خطأ في الاتصال بـ Firebase: تأكد من تفعيل Firestore Database');
+                showToast('تعذر الاتصال بقاعدة البيانات السحابية. تأكد من تفعيل Firestore في لوحة التحكم.', 'error');
+                populateDropdowns();
+                renderAll();
+            }
+        }
+
+        function startRealtimeListeners() {
+            if (!db) return;
+
+            // 1. الاستماع اللحظي لبيانات الفريق (agri_team)
+            const teamQuery = query(collection(db, 'agri_team'), orderBy('order', 'asc'));
+            onSnapshot(teamQuery, (snapshot) => {
+                if (!snapshot.empty) {
+                    const loadedTeam = [];
+                    snapshot.forEach(d => loadedTeam.push(d.data()));
+                    window.appState.team = loadedTeam;
+                }
+                updateSyncBanner(true, 'متصل بالسحابة لحظياً (Firebase Live)');
+                populateDropdowns();
+                renderAll();
+            }, (err) => {
+                console.error("Team Listener Error:", err);
+                updateSyncBanner(false, 'تنبيه: Firestore غير مفعل أو الصلاحيات مغلقة (تأكد من Test Mode)');
+            });
+
+            // 2. الاستماع اللحظي لسجلات الحضور والانصراف (agri_attendance)
+            const attQuery = query(collection(db, 'agri_attendance'), orderBy('timestamp', 'desc'));
+            onSnapshot(attQuery, (snapshot) => {
+                const items = [];
+                snapshot.forEach(d => items.push({ docId: d.id, ...d.data() }));
+                window.appState.attendance = items;
+                updateSyncBanner(true, 'متصل بالسحابة لحظياً (Firebase Live)');
+                renderAttendanceTable();
+                renderDashboard();
+            }, (err) => {
+                console.error("Attendance Listener Error:", err);
+                updateSyncBanner(false, 'خطأ في صلاحيات قراءة الحضور من Firestore');
+            });
+
+            // 3. الاستماع اللحظي لتقارير الري اليومية (agri_irrigation)
+            const irrQuery = query(collection(db, 'agri_irrigation'), orderBy('timestamp', 'desc'));
+            onSnapshot(irrQuery, (snapshot) => {
+                const items = [];
+                snapshot.forEach(d => items.push({ docId: d.id, ...d.data() }));
+                window.appState.irrigation = items;
+                renderIrrigationTable();
+                renderDashboard();
+            }, (err) => console.error("Irrigation Listener Error:", err));
+
+            // 4. الاستماع اللحظي لتقارير عمل المهندسين (agri_eng_reports)
+            const repQuery = query(collection(db, 'agri_eng_reports'), orderBy('timestamp', 'desc'));
+            onSnapshot(repQuery, (snapshot) => {
+                const items = [];
+                snapshot.forEach(d => items.push({ docId: d.id, ...d.data() }));
+                window.appState.reports = items;
+                renderWorkReportsList();
+                renderDashboard();
+            }, (err) => console.error("Reports Listener Error:", err));
+        }
+
+        // ==================== إرسال البيانات (Forms Submit Handlers) ====================
+        window.handleAttendanceSubmit = async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-att');
+            btn.disabled = true;
+
+            try {
+                const date = document.getElementById('att-date').value;
+                const defaultStatus = document.getElementById('att-status').value;
+                const personId = document.getElementById('att-person').value;
+                const notes = document.getElementById('att-notes').value.trim() || '-';
+                const isBulk = document.getElementById('att-bulk-team').checked;
+
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                const timestamp = Date.now();
+
+                const recordsToSave = [];
+
+                let foundEng = window.appState.team.find(e => e.id === personId);
+                if (foundEng) {
+                    const engStatus = isBulk ? (document.getElementById(`bulk-status-${foundEng.id}`)?.value || defaultStatus) : defaultStatus;
+                    recordsToSave.push({
+                        personId: foundEng.id,
+                        personName: foundEng.name,
+                        role: 'مهندس',
+                        sector: foundEng.sector,
+                        supervisor: foundEng.name,
+                        date, status: engStatus, timeStr, notes, timestamp
+                    });
+                    if (isBulk) {
+                        foundEng.techs.forEach((t, idx) => {
+                            const techStatus = document.getElementById(`bulk-status-${t.id}`)?.value || defaultStatus;
+                            recordsToSave.push({
+                                personId: t.id,
+                                personName: t.name,
+                                role: 'فني',
+                                sector: foundEng.sector,
+                                supervisor: foundEng.name,
+                                date, status: techStatus, timeStr,
+                                notes: notes === '-' ? `تسجيل جماعي مع ${foundEng.name}` : notes,
+                                timestamp: timestamp - (idx + 1)
+                            });
+                        });
+                    }
+                } else {
+                    for (const eng of window.appState.team) {
+                        const tech = eng.techs.find(t => t.id === personId);
+                        if (tech) {
+                            recordsToSave.push({
+                                personId: tech.id,
+                                personName: tech.name,
+                                role: 'فني',
+                                sector: eng.sector,
+                                supervisor: eng.name,
+                                date, status: defaultStatus, timeStr, notes, timestamp
+                            });
+                            break;
+                        }
+                    }
+                }
+
+                if (db) {
+                    const attCol = collection(db, 'agri_attendance');
+                    for (const rec of recordsToSave) {
+                        await addDoc(attCol, rec);
+                    }
+                }
+
+                document.getElementById('att-notes').value = '';
+                document.getElementById('att-bulk-team').checked = false;
+                toggleBulkTeamControls();
+                showToast(`تم تسجيل (${recordsToSave.length}) حركة في السحابة وظهر الآن على جميع الهواتف!`);
+            } catch (err) {
+                console.error(err);
+                showToast('خطأ في الحفظ: تأكد من تفعيل Firestore Database في وضع Test Mode', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        window.handleIrrigationSubmit = async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-irr');
+            btn.disabled = true;
+
+            try {
+                const engSelect = document.getElementById('irr-engineer');
+                const engOpt = engSelect.options[engSelect.selectedIndex];
+
+                const meterStart = parseFloat(document.getElementById('irr-meter-start').value) || 0;
+                const meterEnd = parseFloat(document.getElementById('irr-meter-end').value) || 0;
+                const planned = parseFloat(document.getElementById('irr-planned').value) || 0;
+                const actual = Math.max(0, meterEnd - meterStart);
+
+                const record = {
+                    date: document.getElementById('irr-date').value,
+                    engineerId: engSelect.value,
+                    engineerName: engOpt.getAttribute('data-name'),
+                    sector: document.getElementById('irr-sector').value.trim(),
+                    crop: document.getElementById('irr-crop').value.trim(),
+                    hours: parseFloat(document.getElementById('irr-hours').value) || 0,
+                    meterStart,
+                    meterEnd,
+                    actualWater: actual,
+                    plannedWater: planned,
+                    diffWater: actual - planned,
+                    pressure: parseFloat(document.getElementById('irr-pressure').value) || 0,
+                    networkStatus: document.getElementById('irr-network-status').value,
+                    notes: document.getElementById('irr-notes').value.trim() || 'لا توجد أعطال',
+                    timeStr: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+                    timestamp: Date.now()
+                };
+
+                if (db) {
+                    await addDoc(collection(db, 'agri_irrigation'), record);
+                }
+
+                document.getElementById('irr-meter-start').value = '';
+                document.getElementById('irr-meter-end').value = '';
+                document.getElementById('irr-notes').value = '';
+                calculateWater();
+                showToast('تم إرسال تقرير الري اليومي ومزامنته مع الإدارة!');
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء إرسال تقرير الري إلى السحابة', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        window.handleWorkReportSubmit = async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-rep');
+            btn.disabled = true;
+
+            try {
+                const engSelect = document.getElementById('rep-engineer');
+                const engOpt = engSelect.options[engSelect.selectedIndex];
+
+                const record = {
+                    date: document.getElementById('rep-date').value,
+                    engineerId: engSelect.value,
+                    engineerName: engOpt.getAttribute('data-name'),
+                    sector: document.getElementById('rep-sector').value.trim(),
+                    techEval: document.getElementById('rep-tech-eval').value,
+                    tasks: document.getElementById('rep-tasks').value.trim(),
+                    cropStatus: document.getElementById('rep-crop-status').value.trim(),
+                    obstacles: document.getElementById('rep-obstacles').value.trim() || 'لا يوجد',
+                    tomorrowPlan: document.getElementById('rep-tomorrow').value.trim(),
+                    timeStr: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+                    timestamp: Date.now()
+                };
+
+                if (db) {
+                    await addDoc(collection(db, 'agri_eng_reports'), record);
+                }
+
+                document.getElementById('rep-tasks').value = '';
+                document.getElementById('rep-crop-status').value = '';
+                document.getElementById('rep-obstacles').value = '';
+                document.getElementById('rep-tomorrow').value = '';
+                showToast('تم رفع تقرير عمل المهندس بنجاح!');
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء رفع التقرير إلى السحابة', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        window.calculateWater = function() {
+            const start = parseFloat(document.getElementById('irr-meter-start')?.value) || 0;
+            const end = parseFloat(document.getElementById('irr-meter-end')?.value) || 0;
+            const planned = parseFloat(document.getElementById('irr-planned')?.value) || 0;
+            const actual = Math.max(0, +(end - start).toFixed(2));
+            const diff = +(actual - planned).toFixed(2);
+            const actualEl = document.getElementById('calc-actual-water');
+            const diffEl = document.getElementById('calc-water-diff');
+            if (actualEl) actualEl.textContent = `${actual.toLocaleString('ar-EG')} م³`;
+            if (diffEl) {
+                diffEl.textContent = `${diff >= 0 ? '+' : ''}${diff.toLocaleString('ar-EG')} م³`;
+                diffEl.className = `text-lg font-extrabold ${diff > 0 ? 'text-amber-700' : diff < 0 ? 'text-rose-700' : 'text-slate-700'}`;
+            }
+        };
+
+        window.onIrrEngineerChange = function() {
+            const select = document.getElementById('irr-engineer');
+            const opt = select?.options[select.selectedIndex];
+            if (!opt) return;
+            const sector = opt.getAttribute('data-sector') || '';
+            const crop = opt.getAttribute('data-crop') || '';
+            const secInput = document.getElementById('irr-sector');
+            const cropInput = document.getElementById('irr-crop');
+            if (secInput && sector) secInput.value = sector;
+            if (cropInput && crop) cropInput.value = crop;
+        };
+
+        window.onRepEngineerChange = function() {
+            const select = document.getElementById('rep-engineer');
+            const opt = select?.options[select.selectedIndex];
+            if (!opt) return;
+            const sector = opt.getAttribute('data-sector') || '';
+            const secInput = document.getElementById('rep-sector');
+            if (secInput && sector) secInput.value = sector;
+        };
+
+        // ==================== عرض البيانات وتحديث الواجهة (Renderers) ====================
+        window.renderAll = function() {
+            renderDashboard();
+            renderAttendanceTable();
+            renderIrrigationTable();
+            renderWorkReportsList();
+        };
+
+        window.renderDashboard = function() {
+            const filterDate = document.getElementById('dash-date-filter').value;
+            const filterSector = document.getElementById('dash-sector-filter').value;
+
+            const matchFilter = (item) => {
+                const dateOk = !filterDate || item.date === filterDate;
+                const sectorOk = filterSector === 'ALL' || (item.sector && item.sector.includes(filterSector));
+                return dateOk && sectorOk;
+            };
+
+            const dayAtt = window.appState.attendance.filter(matchFilter);
+            const dayIrr = window.appState.irrigation.filter(matchFilter);
+            const dayRep = window.appState.reports.filter(matchFilter);
+
+            // حساب الحضور الفريد لليوم (آخر حالة لكل شخص)
+            const latestStatusByPerson = {};
+            [...dayAtt].reverse().forEach(a => {
+                latestStatusByPerson[a.personId] = a;
+            });
+
+            let engPresent = 0;
+            let techPresent = 0;
+            Object.values(latestStatusByPerson).forEach(rec => {
+                if (rec.status === 'حاضر' || rec.status === 'مأمورية') {
+                    if (rec.role === 'مهندس') engPresent++;
+                    if (rec.role === 'فني') techPresent++;
+                }
+            });
+
+            document.getElementById('stat-eng-present').textContent = engPresent;
+            document.getElementById('bar-eng-present').style.width = `${Math.min(100, (engPresent / 8) * 100)}%`;
+
+            document.getElementById('stat-tech-present').textContent = techPresent;
+            document.getElementById('bar-tech-present').style.width = `${Math.min(100, (techPresent / 16) * 100)}%`;
+
+            // إجمالي المياه وساعات التشغيل
+            const totalWater = dayIrr.reduce((sum, r) => sum + (Number(r.actualWater) || 0), 0);
+            const totalHours = dayIrr.reduce((sum, r) => sum + (Number(r.hours) || 0), 0);
+            const alertsCount = dayIrr.filter(r => r.networkStatus !== 'طبيعية' && r.networkStatus !== 'تم غسيل الفلاتر').length;
+
+            document.getElementById('stat-water-total').textContent = totalWater.toLocaleString('ar-EG');
+            document.getElementById('stat-hours-total').textContent = totalHours.toLocaleString('ar-EG');
+            document.getElementById('stat-reports-count').textContent = dayRep.length;
+            document.getElementById('stat-alerts-count').textContent = alertsCount;
+
+            // دمج آخر الحركات اللحظية للعرض في الجدول الموحد
+            const combinedFeed = [
+                ...dayAtt.map(a => ({
+                    timestamp: a.timestamp || 0,
+                    timeStr: a.timeStr || '-',
+                    type: 'حضور وانصراف',
+                    badgeClass: 'bg-emerald-100 text-emerald-800',
+                    sector: a.sector,
+                    person: `${a.personName} (${a.role})`,
+                    summary: `الحالة: ${a.status} ${a.notes && a.notes !== '-' ? `- ${a.notes}` : ''}`
+                })),
+                ...dayIrr.map(i => ({
+                    timestamp: i.timestamp || 0,
+                    timeStr: i.timeStr || '-',
+                    type: 'تقرير ري',
+                    badgeClass: 'bg-sky-100 text-sky-800',
+                    sector: i.sector,
+                    person: i.engineerName,
+                    summary: `كمية ${i.actualWater} م³ (${i.hours} ساعة) - الشبكة: ${i.networkStatus}`
+                })),
+                ...dayRep.map(r => ({
+                    timestamp: r.timestamp || 0,
+                    timeStr: r.timeStr || '-',
+                    type: 'تقرير عمل',
+                    badgeClass: 'bg-amber-100 text-amber-800',
+                    sector: r.sector,
+                    person: r.engineerName,
+                    summary: `${r.tasks.substring(0, 60)}${r.tasks.length > 60 ? '...' : ''}`
+                }))
+            ].sort((a, b) => b.timestamp - a.timestamp).slice(0, 15);
+
+            const tbody = document.getElementById('live-feed-tbody');
+            if (combinedFeed.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">لا توجد حركات مسجلة لهذا التاريخ حتى الآن</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = combinedFeed.map(item => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3 px-4 font-bold text-slate-500 whitespace-nowrap">${item.timeStr}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${item.badgeClass}">${item.type}</span>
+                    </td>
+                    <td class="py-3 px-4 font-semibold text-slate-700 whitespace-nowrap">${item.sector}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${item.person}</td>
+                    <td class="py-3 px-4 text-slate-600">${item.summary}</td>
+                </tr>
+            `).join('');
+        };
+
+        window.renderAttendanceTable = function() {
+            const filterDate = document.getElementById('att-filter-date').value;
+            const searchTerm = (document.getElementById('att-search-input')?.value || '').trim().toLowerCase();
+            const list = window.appState.attendance.filter(a => {
+                const dateOk = !filterDate || a.date === filterDate;
+                const searchOk = !searchTerm ||
+                    (a.personName && a.personName.toLowerCase().includes(searchTerm)) ||
+                    (a.sector && a.sector.toLowerCase().includes(searchTerm)) ||
+                    (a.personId && a.personId.toLowerCase().includes(searchTerm));
+                return dateOk && searchOk;
+            });
+            const tbody = document.getElementById('attendance-tbody');
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">لا توجد سجلات حضور مطابقة</td></tr>`;
+                return;
+            }
+
+            const statusColors = {
+                'حاضر': 'bg-emerald-100 text-emerald-800',
+                'انصراف': 'bg-slate-200 text-slate-800',
+                'مأمورية': 'bg-sky-100 text-sky-800',
+                'إجازة': 'bg-amber-100 text-amber-800',
+                'غياب': 'bg-rose-100 text-rose-800'
+            };
+
+            tbody.innerHTML = list.map(a => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-3">
+                        <div class="font-bold text-slate-800">${a.personName}</div>
+                        <div class="text-[11px] text-slate-400 font-semibold">${a.personId}</div>
+                    </td>
+                    <td class="py-3 px-3">
+                        <span class="font-semibold text-slate-700">${a.role}</span>
+                        <span class="block text-[11px] text-agri-700">${a.sector}</span>
+                    </td>
+                    <td class="py-3 px-3">
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${statusColors[a.status] || 'bg-slate-100'}">${a.status}</span>
+                    </td>
+                    <td class="py-3 px-3 font-semibold text-slate-600 whitespace-nowrap">${a.timeStr}</td>
+                    <td class="py-3 px-3 text-slate-500">${a.notes}</td>
+                </tr>
+            `).join('');
+        };
+
+        window.renderIrrigationTable = function() {
+            const filterDate = document.getElementById('irr-filter-date').value;
+            const list = window.appState.irrigation.filter(i => !filterDate || i.date === filterDate);
+            const tbody = document.getElementById('irrigation-tbody');
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">لا توجد تقارير ري مسجلة لهذا التاريخ</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(i => {
+                const isAlert = i.networkStatus === 'عطل / كسر' || i.networkStatus === 'انخفاض ضغط';
+                return `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-3">
+                        <div class="font-bold text-slate-800">${i.sector}</div>
+                        <div class="text-[11px] text-slate-500">${i.engineerName}</div>
+                    </td>
+                    <td class="py-3 px-3 font-semibold text-slate-700">${i.crop}</td>
+                    <td class="py-3 px-3 font-bold text-slate-700">${i.hours} س</td>
+                    <td class="py-3 px-3">
+                        <div class="font-extrabold text-sky-700">${i.actualWater} م³</div>
+                        <div class="text-[11px] text-slate-400">المقنن: ${i.plannedWater} م³</div>
+                    </td>
+                    <td class="py-3 px-3">
+                        <span class="px-2 py-0.5 rounded-md text-xs font-bold ${isAlert ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${i.networkStatus} (${i.pressure} Bar)</span>
+                        <div class="text-[11px] text-slate-500 mt-0.5">${i.notes}</div>
+                    </td>
+                </tr>
+            `}).join('');
+        };
+
+        window.renderWorkReportsList = function() {
+            const filterDate = document.getElementById('rep-filter-date').value;
+            const list = window.appState.reports.filter(r => !filterDate || r.date === filterDate);
+            const container = document.getElementById('work-reports-container');
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">لا توجد تقارير عمل مرفوعة لهذا التاريخ</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(r => `
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span class="bg-amber-100 text-amber-800 text-xs font-extrabold px-2.5 py-1 rounded-lg">${r.sector}</span>
+                            <h4 class="font-bold text-slate-800 text-sm">${r.engineerName}</h4>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="bg-agri-50 text-agri-800 border border-agri-200 px-2.5 py-0.5 rounded-lg font-bold">تقييم الفنيين: ${r.techEval}</span>
+                            <span class="text-slate-400 font-semibold">${r.timeStr}</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                        <div class="bg-slate-50 p-2.5 rounded-xl">
+                            <span class="block font-bold text-slate-500 mb-1">✅ المهام المنفذة اليوم:</span>
+                            <p class="text-slate-800 font-semibold leading-relaxed">${r.tasks}</p>
+                        </div>
+                        <div class="bg-slate-50 p-2.5 rounded-xl">
+                            <span class="block font-bold text-slate-500 mb-1">🌱 الموقف الفني للمحصول:</span>
+                            <p class="text-slate-800 font-semibold leading-relaxed">${r.cropStatus}</p>
+                        </div>
+                        <div class="bg-rose-50/60 p-2.5 rounded-xl">
+                            <span class="block font-bold text-rose-700 mb-1">⚠️ المعوقات والاحتياجات:</span>
+                            <p class="text-slate-800 font-semibold">${r.obstacles}</p>
+                        </div>
+                        <div class="bg-sky-50/60 p-2.5 rounded-xl">
+                            <span class="block font-bold text-sky-700 mb-1">📅 خطة عمل الغد:</span>
+                            <p class="text-slate-800 font-semibold">${r.tomorrowPlan}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        };
+
+        // ==================== إدارة وتخصيص أسماء الفريق (Modal) ====================
+        window.openTeamModal = function() {
+            const container = document.getElementById('team-editor-list');
+            container.innerHTML = window.appState.team.map((eng, idx) => `
+                <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">اسم المهندس (${eng.id})</label>
+                            <input type="text" id="edit-eng-name-${idx}" value="${eng.name}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">القطاع المسؤول</label>
+                            <input type="text" id="edit-eng-sector-${idx}" value="${eng.sector}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">المحصول الرئيسي</label>
+                            <input type="text" id="edit-eng-crop-${idx}" value="${eng.crop}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-200/80">
+                        <div>
+                            <label class="block text-[11px] font-bold text-agri-700 mb-1">الفني الأول (${eng.techs[0].id})</label>
+                            <input type="text" id="edit-tech1-name-${idx}" value="${eng.techs[0].name}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-agri-700 mb-1">الفني الثاني (${eng.techs[1].id})</label>
+                            <input type="text" id="edit-tech2-name-${idx}" value="${eng.techs[1].name}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            const modal = document.getElementById('team-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeTeamModal = function() {
+            const modal = document.getElementById('team-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.saveTeamConfig = async function() {
+            const btn = document.getElementById('btn-save-team');
+            btn.disabled = true;
+
+            const updatedTeam = window.appState.team.map((eng, idx) => ({
+                id: eng.id,
+                order: idx + 1,
+                name: document.getElementById(`edit-eng-name-${idx}`).value.trim() || eng.name,
+                sector: document.getElementById(`edit-eng-sector-${idx}`).value.trim() || eng.sector,
+                crop: document.getElementById(`edit-eng-crop-${idx}`).value.trim() || eng.crop,
+                techs: [
+                    { id: eng.techs[0].id, name: document.getElementById(`edit-tech1-name-${idx}`).value.trim() || eng.techs[0].name },
+                    { id: eng.techs[1].id, name: document.getElementById(`edit-tech2-name-${idx}`).value.trim() || eng.techs[1].name }
+                ]
+            }));
+
+            window.appState.team = updatedTeam;
+            populateDropdowns();
+            closeTeamModal();
+
+            if (db) {
+                try {
+                    for (const eng of updatedTeam) {
+                        await setDoc(doc(db, 'agri_team', eng.id), eng);
+                    }
+                    showToast('تم حفظ وتحديث أسماء الفريق في Firestore على جميع الهواتف!');
+                } catch (err) {
+                    console.error(err);
+                    showToast('حدث خطأ أثناء حفظ الإعدادات في Firestore', 'error');
+                }
+            }
+            btn.disabled = false;
+        };
+
+        // ==================== التبديل بين التبويبات ====================
+        window.switchTab = function(tabName) {
+            ['dashboard', 'attendance', 'irrigation', 'reports'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.add('hidden');
+                
+                const deskBtn = document.getElementById(`nav-${t}`);
+                deskBtn.classList.remove('tab-active');
+                deskBtn.classList.add('text-slate-600', 'hover:bg-slate-100');
+
+                const mobBtn = document.getElementById(`mob-nav-${t}`);
+                mobBtn.classList.remove('text-agri-700', 'font-bold');
+                mobBtn.classList.add('text-slate-500', 'font-semibold');
+            });
+
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+            
+            const activeDesk = document.getElementById(`nav-${tabName}`);
+            activeDesk.classList.add('tab-active');
+            activeDesk.classList.remove('text-slate-600', 'hover:bg-slate-100');
+
+            const activeMob = document.getElementById(`mob-nav-${tabName}`);
+            activeMob.classList.add('text-agri-700', 'font-bold');
+            activeMob.classList.remove('text-slate-500', 'font-semibold');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        // ==================== تصدير البيانات إلى ملف Excel (CSV UTF-8 BOM) ====================
+        window.exportToCSV = function(type) {
+            let headers = [];
+            let rows = [];
+            let filename = '';
+
+            if (type === 'attendance') {
+                headers = ['التاريخ', 'الكود', 'الاسم', 'الصفة', 'القطاع', 'المهندس المسؤول', 'الحالة', 'الوقت', 'ملاحظات'];
+                rows = window.appState.attendance.map(a => [a.date, a.personId, a.personName, a.role, a.sector, a.supervisor, a.status, a.timeStr, a.notes]);
+                filename = `سجل_الحضور_والانصراف_${getTodayStr()}.csv`;
+            } else if (type === 'irrigation') {
+                headers = ['التاريخ', 'كود المهندس', 'اسم المهندس', 'القطاع', 'المحصول', 'ساعات التشغيل', 'قراءة البداية', 'قراءة النهاية', 'الكمية الفعلية م3', 'المقنن المخطط م3', 'الفرق م3', 'الضغط Bar', 'حالة الشبكة', 'الأعطال والصيانة'];
+                rows = window.appState.irrigation.map(i => [i.date, i.engineerId, i.engineerName, i.sector, i.crop, i.hours, i.meterStart, i.meterEnd, i.actualWater, i.plannedWater, i.diffWater, i.pressure, i.networkStatus, i.notes]);
+                filename = `تقرير_الري_اليومي_${getTodayStr()}.csv`;
+            } else if (type === 'reports') {
+                headers = ['التاريخ', 'كود المهندس', 'اسم المهندس', 'القطاع', 'تقييم الفنيين', 'المهام المنفذة', 'الموقف الفني للمحصول', 'المعوقات والاحتياجات', 'خطة عمل الغد'];
+                rows = window.appState.reports.map(r => [r.date, r.engineerId, r.engineerName, r.sector, r.techEval, r.tasks, r.cropStatus, r.obstacles, r.tomorrowPlan]);
+                filename = `تقارير_عمل_المهندسين_${getTodayStr()}.csv`;
+            }
+
+            if (rows.length === 0) {
+                showToast('لا توجد بيانات لتصديرها حالياً', 'error');
+                return;
+            }
+
+            const csvContent = '\uFEFF' + [
+                headers.join(','),
+                ...rows.map(r => r.map(cell => `"${String(cell || '').replace(/"/g, '""')}"`).join(','))
+            ].join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('تم تحميل ملف Excel بنجاح!');
+        };
+
+        // بدء التشغيل عند تحميل الصفحة
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initDates();
+            calculateWater();
+            initFirebaseSync();
+        });
+    </script>
+</body>
+</html>
