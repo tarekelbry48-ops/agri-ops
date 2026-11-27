@@ -68,12 +68,115 @@
         button, select, input, textarea {
             touch-action: manipulation;
         }
+        .citrus-irrigation-bg {
+            background:
+                radial-gradient(circle at 18% 22%, rgba(251, 146, 60, 0.32) 0%, transparent 42%),
+                radial-gradient(circle at 82% 78%, rgba(14, 165, 233, 0.28) 0%, transparent 46%),
+                radial-gradient(circle at 75% 20%, rgba(250, 204, 21, 0.22) 0%, transparent 38%),
+                linear-gradient(135deg, #052e16 0%, #14532d 42%, #166534 72%, #0c4a6e 100%);
+        }
+        .watermark-elbry {
+            position: fixed;
+            bottom: 4.5rem;
+            left: 1rem;
+            z-index: 20;
+            pointer-events: none;
+            user-select: none;
+            letter-spacing: 0.28em;
+        }
+        @media (min-width: 768px) {
+            .watermark-elbry {
+                bottom: 1rem;
+            }
+        }
     </style>
 </head>
-<body class="text-slate-800 antialiased pb-24 md:pb-10">
+<body class="text-slate-800 antialiased pb-24 md:pb-12">
 
     <!-- حاوية التنبيهات المنبثقة -->
-    <div id="toast-container" class="fixed top-4 left-3 right-3 md:left-auto md:right-6 md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toast-container" class="fixed top-4 left-3 right-3 md:left-auto md:right-6 md:w-96 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- شاشة تسجيل الدخول الافتتاحية (بخلفية الري والموالح واسم منشئ البرنامج) -->
+    <div id="farm-login-screen" class="fixed inset-0 z-50 citrus-irrigation-bg overflow-y-auto flex flex-col justify-between p-4 sm:p-6">
+        <!-- عناصر زخرفية تعبر عن قطرات الري والموالح -->
+        <div class="pointer-events-none fixed inset-0 overflow-hidden opacity-25">
+            <svg class="w-full h-full" viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="170" cy="150" r="95" fill="#f97316"/>
+                <circle cx="145" cy="125" r="24" fill="#fdba74" fill-opacity="0.5"/>
+                <path d="M170 55C195 30 235 32 250 58C222 72 192 70 170 55Z" fill="#4ade80"/>
+                <circle cx="1040" cy="640" r="115" fill="#fb923c"/>
+                <path d="M1040 525C1070 495 1115 500 1132 530C1100 546 1068 544 1040 525Z" fill="#22c55e"/>
+                <path d="M0 680Q300 610 600 680T1200 680V800H0Z" fill="#38bdf8" fill-opacity="0.35"/>
+                <path d="M0 725Q300 665 600 725T1200 725V800H0Z" fill="#0ea5e9" fill-opacity="0.45"/>
+                <path d="M880 140C880 140 915 190 915 215C915 234 899 250 880 250C861 250 845 234 845 215C845 190 880 140 880 140Z" fill="#38bdf8"/>
+                <path d="M955 210C955 210 980 245 980 262C980 276 969 287 955 287C941 287 930 276 930 262C930 245 955 210 955 210Z" fill="#7dd3fc"/>
+            </svg>
+        </div>
+
+        <div class="relative z-10 max-w-md w-full mx-auto my-auto">
+            <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/40 overflow-hidden">
+                <!-- رأس بطاقة الدخول -->
+                <div class="bg-gradient-to-l from-agri-900 via-agri-800 to-sky-900 p-6 text-white text-center relative overflow-hidden">
+                    <div class="inline-flex items-center justify-center gap-2 bg-white/15 border border-white/25 px-3.5 py-2 rounded-2xl mb-3 shadow-inner">
+                        <i data-lucide="sprout" class="w-6 h-6 text-amber-300"></i>
+                        <i data-lucide="droplets" class="w-6 h-6 text-sky-300"></i>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-black tracking-tight">منظومة العمليات الزراعية</h1>
+                    <p class="text-xs text-emerald-100 mt-1 font-semibold">إدارة شبكات الري ومزارع الموالح والمحاصيل</p>
+
+                    <div class="mt-3 inline-flex items-center gap-1.5 bg-black/25 border border-amber-300/30 px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold text-amber-200">
+                        <i data-lucide="award" class="w-3.5 h-3.5 text-amber-300"></i>
+                        <span>إعداد وتصميم: م / طارق السيد البري</span>
+                    </div>
+                </div>
+
+                <!-- نموذج تسجيل الدخول -->
+                <form id="farm-login-form" onsubmit="handleFarmLoginSubmit(event)" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1.5">اختر البريد الإلكتروني للمزرعة أو الإدارة</label>
+                        <div class="relative">
+                            <select id="farm-login-email" required class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:border-agri-600 transition" dir="rtl">
+                                <option value="">-- اختر الحساب من القائمة --</option>
+                                <option value="lina1@lina.test">لينا 1 — lina1@lina.test</option>
+                                <option value="lina2@lina.test">لينا 2 — lina2@lina.test</option>
+                                <option value="lina3a@lina.test">لينا 3 أ — lina3a@lina.test</option>
+                                <option value="lina3b@lina.test">لينا 3 ب — lina3b@lina.test</option>
+                                <option value="lina5@lina.test">لينا 5 — lina5@lina.test</option>
+                                <option value="lina5a@lina.test">لينا 5 أ — lina5a@lina.test</option>
+                                <option value="lina5b@lina.test">لينا 5 ب — lina5b@lina.test</option>
+                                <option value="lina4@lina.test">لينا 4 — lina4@lina.test</option>
+                                <option value="lina7@lina.test">لينا 7 — lina7@lina.test</option>
+                                <option value="elbry@lina.test">الإدارة العامة (جميع المزارع) — elbry@lina.test</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1.5">الرقم السري</label>
+                        <input type="password" id="farm-login-password" required placeholder="أدخل الرقم السري الخاص بالحساب..." class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm font-bold bg-slate-50 focus:bg-white focus:outline-none focus:border-agri-600 transition" dir="ltr">
+                    </div>
+
+                    <button type="submit" id="btn-farm-login" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-l from-agri-700 to-emerald-600 hover:from-agri-800 hover:to-emerald-700 active:scale-[0.98] text-white font-extrabold text-sm shadow-lg shadow-agri-900/20 flex items-center justify-center gap-2 transition">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>تسجيل الدخول إلى صفحة العمل</span>
+                    </button>
+                </form>
+
+                <div class="px-6 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-slate-500">
+                    <span>منشئ البرنامج: طارق السيد البري</span>
+                    <span class="font-black tracking-widest text-agri-800">ELBRY</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- العلامة المائية في أسفل صفحة الدخول -->
+        <div class="relative z-10 text-center pt-4">
+            <span class="text-white/50 font-black text-xs sm:text-sm tracking-[0.35em] select-none">ELBRY</span>
+        </div>
+    </div>
+
+    <!-- حاوية التطبيق الرئيسية (تظهر بعد تسجيل الدخول) -->
+    <div id="app-workspace" class="hidden">
 
     <!-- الهيدر العلوي -->
     <header class="bg-gradient-to-l from-agri-900 via-agri-800 to-agri-700 text-white shadow-lg sticky top-0 z-30">
@@ -103,8 +206,9 @@
                     <span id="farm-auth-label" class="max-w-[110px] sm:max-w-[150px] truncate">دخول المزرعة</span>
                 </button>
 
-                <button type="button" onclick="logoutFarmAccount()" id="farm-logout-btn" title="تسجيل خروج الحساب" class="hidden p-2 bg-rose-500/25 hover:bg-rose-500/40 active:scale-95 rounded-xl border border-rose-300/30 text-rose-100 transition">
+                <button type="button" onclick="logoutFarmAccount()" id="farm-logout-btn" title="تسجيل خروج الحساب" class="hidden flex items-center gap-1 px-2.5 py-2 bg-rose-500/25 hover:bg-rose-500/40 active:scale-95 rounded-xl border border-rose-300/30 text-rose-100 text-xs font-bold transition">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">خروج</span>
                 </button>
 
                 <button type="button" onclick="openIdentityModal()" id="active-user-btn" class="flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 transition text-amber-100 text-xs font-bold px-2.5 py-2 rounded-xl border border-amber-300/30">
@@ -753,6 +857,17 @@
 
     </main>
 
+    <!-- تذييل الصفحة وعلامة ELBRY المائية الدائمة في كل صفحة -->
+    <footer class="max-w-7xl mx-auto px-4 pt-6 pb-2 text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/80 border border-slate-200/80 text-[11px] font-bold text-slate-500 shadow-sm">
+            <span>تصميم وتطوير: م / طارق السيد البري</span>
+            <span class="text-slate-300">|</span>
+            <span class="font-black tracking-[0.25em] text-agri-800">ELBRY</span>
+        </div>
+    </footer>
+
+    <div class="watermark-elbry text-slate-900/15 font-black text-sm sm:text-base">ELBRY</div>
+
     <!-- شريط التنقل السفلي للهواتف -->
     <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_15px_rgba(0,0,0,0.06)] z-30 grid grid-cols-5 py-1.5 px-0.5">
         <button type="button" onclick="switchTab('dashboard')" id="mob-nav-dashboard" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 text-agri-700 font-extrabold">
@@ -776,49 +891,6 @@
             <span class="text-[10px] mt-0.5">الآبار</span>
         </button>
     </nav>
-
-    <!-- نافذة تسجيل دخول المزرعة أو الإدارة -->
-    <div id="farm-login-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
-            <div class="p-4 bg-sky-800 text-white flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="key-round" class="w-5 h-5 text-sky-200"></i>
-                    <h3 class="font-bold text-base">تسجيل دخول المزرعة</h3>
-                </div>
-                <button type="button" onclick="closeFarmLoginModal()" class="p-1 hover:bg-white/20 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <form id="farm-login-form" onsubmit="handleFarmLoginSubmit(event)" class="p-4 space-y-4">
-                <p class="text-xs text-slate-600 leading-relaxed">
-                    أدخل البريد الإلكتروني المخصص لمزرعتك والرقم السري الذي أنشأته لها، أو البريد الإلكتروني العام للإدارة لعرض جميع المزارع.
-                </p>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
-                    <input type="email" id="farm-login-email" required placeholder="مثال: lina1@lina.test" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-sky-600" dir="ltr">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">الرقم السري</label>
-                    <input type="password" id="farm-login-password" required placeholder="••••••••" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-sky-600" dir="ltr">
-                </div>
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-[11px] text-slate-600 leading-relaxed space-y-1">
-                    <strong class="text-slate-800 block">البريد الإلكتروني المعتمد لكل مزرعة:</strong>
-                    <div>• <strong>لينا 1:</strong> lina1@lina.test</div>
-                    <div>• <strong>لينا 2:</strong> lina2@lina.test</div>
-                    <div>• <strong>لينا 3 أ:</strong> lina3a@lina.test</div>
-                    <div>• <strong>لينا 3 ب:</strong> lina3b@lina.test</div>
-                    <div>• <strong>لينا 5:</strong> lina5@lina.test</div>
-                    <div>• <strong>لينا 5 أ:</strong> lina5a@lina.test</div>
-                    <div>• <strong>لينا 5 ب:</strong> lina5b@lina.test</div>
-                    <div>• <strong>لينا 4:</strong> lina4@lina.test</div>
-                    <div>• <strong>لينا 7:</strong> lina7@lina.test</div>
-                    <div class="text-sky-800 font-bold pt-1 border-t border-slate-200">• البريد العام للإدارة (كل المزارع): elbry@lina.test</div>
-                </div>
-                <div class="flex items-center justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeFarmLoginModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs">إغلاق</button>
-                    <button type="submit" id="btn-farm-login" class="px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs shadow-sm">دخول</button>
-                </div>
-            </form>
-        </div>
-    </div>
 
     <!-- نافذة تحديد الهوية -->
     <div id="identity-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
@@ -888,6 +960,8 @@
             </div>
         </div>
     </div>
+
+    </div><!-- نهاية حاوية التطبيق الرئيسية -->
 
     <!-- سكربت التشغيل والمزامنة اللحظية -->
     <script type="module">
@@ -1310,10 +1384,20 @@
         function applyFarmSessionUI() {
             const locked = getLockedFarmAccount();
             const acc = window.appState && window.appState.farmAccount;
+            const loginScreen = document.getElementById('farm-login-screen');
+            const workspace = document.getElementById('app-workspace');
             const authLabel = document.getElementById('farm-auth-label');
             const sessionText = document.getElementById('farm-session-text');
             const logoutBtn = document.getElementById('farm-logout-btn');
             const bannerActionBtn = document.getElementById('farm-banner-action-btn');
+
+            if (acc && acc.email) {
+                if (loginScreen) loginScreen.classList.add('hidden');
+                if (workspace) workspace.classList.remove('hidden');
+            } else {
+                if (loginScreen) loginScreen.classList.remove('hidden');
+                if (workspace) workspace.classList.add('hidden');
+            }
 
             if (locked) {
                 if (authLabel) authLabel.textContent = `مزرعة ${locked.farm}`;
@@ -1368,16 +1452,20 @@
         }
 
         window.openFarmLoginModal = function() {
-            const modal = document.getElementById('farm-login-modal');
-            if (!modal) return;
+            const loginScreen = document.getElementById('farm-login-screen');
+            const workspace = document.getElementById('app-workspace');
             const emailInput = document.getElementById('farm-login-email');
             const passInput = document.getElementById('farm-login-password');
             if (emailInput && window.appState.farmAccount && window.appState.farmAccount.email) {
                 emailInput.value = window.appState.farmAccount.email;
             }
             if (passInput) passInput.value = '';
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            if (loginScreen) loginScreen.classList.remove('hidden');
+            if (workspace) workspace.classList.add('hidden');
+        };
+
+        window.closeFarmLoginModal = function() {
+            applyFarmSessionUI();
         };
 
         window.closeFarmLoginModal = function() {
