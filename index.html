@@ -4,11 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#14532d">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>منظومة العمليات الزراعية التفاعلية - مزامنة لحظية</title>
+    <title>منظومة العمليات الزراعية التفاعلية</title>
 
-    <!-- تحميل Tailwind CSS -->
+    <!-- تحميل مكتبة Tailwind CSS للتنسيق المتجاوب -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- خط Cairo العربي -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,6 +40,7 @@
             }
         };
     </script>
+
     <style>
         body {
             font-family: 'Cairo', sans-serif;
@@ -71,22 +70,21 @@
         }
     </style>
 </head>
-<body class="text-slate-800 antialiased pb-24 md:pb-10 select-none sm:select-auto">
+<body class="text-slate-800 antialiased pb-24 md:pb-10">
 
-    <!-- حاوية التنبيهات الفورية -->
+    <!-- حاوية التنبيهات المنبثقة -->
     <div id="toast-container" class="fixed top-4 left-3 right-3 md:left-auto md:right-6 md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- الهيدر العلوي -->
     <header class="bg-gradient-to-l from-agri-900 via-agri-800 to-agri-700 text-white shadow-lg sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-            <!-- الشعار وحالة الاتصال اللحظي -->
             <div class="flex items-center gap-2.5">
                 <div class="bg-white/15 p-2 rounded-xl backdrop-blur-sm border border-white/20 relative">
                     <i data-lucide="sprout" class="w-6 h-6 sm:w-7 sm:h-7 text-agri-200"></i>
-                    <span id="header-live-badge" class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-agri-900 pulse-dot"></span>
+                    <span class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-agri-900 pulse-dot"></span>
                 </div>
                 <div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-tight">العمليات الزراعية</h1>
                         <span id="online-users-pill" onclick="openOnlineUsersModal()" class="cursor-pointer bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-300/30 text-emerald-100 text-[11px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 transition">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
@@ -99,25 +97,33 @@
                 </div>
             </div>
 
-            <!-- أدوات التحكم السريع -->
             <div class="flex items-center gap-1.5 sm:gap-2">
+                <button type="button" onclick="openFarmLoginModal()" id="farm-auth-btn" class="flex items-center gap-1.5 bg-sky-500/25 hover:bg-sky-500/35 active:scale-95 transition text-sky-100 text-xs font-bold px-2.5 py-2 rounded-xl border border-sky-300/30">
+                    <i data-lucide="key-round" class="w-4 h-4 text-sky-200"></i>
+                    <span id="farm-auth-label" class="max-w-[110px] sm:max-w-[150px] truncate">دخول المزرعة</span>
+                </button>
+
+                <button type="button" onclick="logoutFarmAccount()" id="farm-logout-btn" title="تسجيل خروج الحساب" class="hidden p-2 bg-rose-500/25 hover:bg-rose-500/40 active:scale-95 rounded-xl border border-rose-300/30 text-rose-100 transition">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+
                 <button type="button" onclick="openIdentityModal()" id="active-user-btn" class="flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 transition text-amber-100 text-xs font-bold px-2.5 py-2 rounded-xl border border-amber-300/30">
                     <i data-lucide="smartphone" class="w-4 h-4 text-amber-300"></i>
-                    <span id="active-user-label" class="max-w-[95px] sm:max-w-[140px] truncate">تحديد هويتي</span>
+                    <span id="active-user-label" class="max-w-[100px] sm:max-w-[140px] truncate">تحديد هويتي</span>
                 </button>
 
                 <button type="button" onclick="toggleSound()" id="sound-toggle-btn" title="تنبيه صوتي عند وصول تحديث جديد" class="p-2 bg-white/10 hover:bg-white/20 active:scale-95 rounded-xl border border-white/15 text-white transition">
                     <i data-lucide="volume-2" id="sound-icon" class="w-4 h-4"></i>
                 </button>
 
-                <button type="button" onclick="openTeamModal()" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition text-white text-xs font-bold px-2.5 sm:px-3 py-2 rounded-xl border border-white/20">
+                <button type="button" onclick="openTeamModal()" id="team-config-btn" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition text-white text-xs font-bold px-2.5 sm:px-3 py-2 rounded-xl border border-white/20">
                     <i data-lucide="users-cog" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">الفريق والمزارع</span>
                 </button>
             </div>
         </div>
 
-        <!-- شريط التبويبات للتابلت والكمبيوتر -->
+        <!-- شريط التبويبات للكمبيوتر والتابلت -->
         <nav class="hidden md:block bg-white border-b border-slate-200 shadow-sm">
             <div class="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2">
                 <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="tab-btn tab-active flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all">
@@ -144,21 +150,20 @@
         </nav>
     </header>
 
-    <!-- شريط تنبيه تحديد الهوية السريع للهواتف -->
+    <!-- شريط تنبيه تحديد الهوية السريع -->
     <div id="identity-banner" class="bg-amber-50 border-b border-amber-200 px-3 py-2 text-xs flex items-center justify-between gap-2 max-w-7xl mx-auto">
         <div class="flex items-center gap-2 text-amber-900 font-semibold">
             <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
-            <span>اختر اسمك (مهندس الري، فني الري، أو السباك) لتعبئة بياناتك ومزرعتك تلقائياً عند الإرسال.</span>
+            <span id="farm-session-text">سجّل دخول المزرعة بالبريد وكلمة المرور لقصر الإدخال والعرض على مزرعتك فقط، أو ادخل بحساب الإدارة لعرض كل المزارع.</span>
         </div>
-        <button type="button" onclick="openIdentityModal()" class="bg-amber-600 text-white font-bold px-3 py-1 rounded-lg shrink-0 hover:bg-amber-700">اختيار الآن</button>
+        <button type="button" id="farm-banner-action-btn" onclick="openFarmLoginModal()" class="bg-sky-700 text-white font-bold px-3 py-1 rounded-lg shrink-0 hover:bg-sky-800">دخول المزرعة</button>
     </div>
 
     <!-- المحتوى الرئيسي -->
     <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-4 sm:pt-6">
 
-        <!-- ==================== 1. لوحة المتابعة اللحظية ==================== -->
+        <!-- 1. لوحة المتابعة اللحظية -->
         <section id="section-dashboard" class="space-y-5">
-            <!-- شريط الفلترة -->
             <div class="bg-white p-3.5 sm:p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot"></span>
@@ -172,7 +177,7 @@
                 </div>
             </div>
 
-            <!-- البطاقات الإحصائية الحية -->
+            <!-- البطاقات الإحصائية -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80">
                     <div class="flex justify-between items-start">
@@ -294,7 +299,7 @@
                 </button>
             </div>
 
-            <!-- متابعة المزارع والقطاعات -->
+            <!-- حالة القطاعات والمزارع -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
@@ -306,7 +311,7 @@
                 <div id="sectors-status-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
             </div>
 
-            <!-- جدول آخر الحركات اللحظية -->
+            <!-- البث المباشر -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
                 <div class="p-4 border-b border-slate-100 flex items-center justify-between">
                     <div class="flex items-center gap-2">
@@ -327,26 +332,24 @@
                             </tr>
                         </thead>
                         <tbody id="live-feed-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
-                            <tr><td colspan="5" class="py-8 text-center text-slate-400">جاري الاتصال والمزامنة...</td></tr>
+                            <tr><td colspan="5" class="py-8 text-center text-slate-400">جاري التحميل...</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
         </section>
 
-        <!-- ==================== 2. قسم الحضور والانصراف (نزول / غياب / عودة) ==================== -->
+        <!-- 2. قسم الحضور والانصراف -->
         <section id="section-attendance" class="hidden space-y-5">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 h-fit">
-                    <div class="flex items-center justify-between pb-3.5 mb-4 border-b border-slate-100">
-                        <div class="flex items-center gap-2.5">
-                            <div class="bg-agri-100 p-2 rounded-xl text-agri-700">
-                                <i data-lucide="user-check" class="w-5 h-5"></i>
-                            </div>
-                            <div>
-                                <h2 class="font-bold text-slate-800 text-base">تسجيل الحركة اليومية</h2>
-                                <p class="text-xs text-slate-500">نزول / غياب / عودة — مزامنة لحظية فورية</p>
-                            </div>
+                    <div class="flex items-center gap-2.5 pb-3.5 mb-4 border-b border-slate-100">
+                        <div class="bg-agri-100 p-2 rounded-xl text-agri-700">
+                            <i data-lucide="user-check" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-slate-800 text-base">تسجيل الحركة اليومية</h2>
+                            <p class="text-xs text-slate-500">نزول / غياب / عودة — مزامنة لحظية فورية</p>
                         </div>
                     </div>
 
@@ -429,7 +432,7 @@
             </div>
         </section>
 
-        <!-- ==================== 3. قسم تقرير الري اليومي (ملف إكسل) ==================== -->
+        <!-- 3. قسم تقرير الري اليومي -->
         <section id="section-irrigation" class="hidden space-y-5">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 h-fit">
@@ -523,7 +526,7 @@
             </div>
         </section>
 
-        <!-- ==================== 4. قسم تقارير عمل المهندسين ==================== -->
+        <!-- 4. قسم تقارير عمل المهندسين -->
         <section id="section-reports" class="hidden space-y-5">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 h-fit">
@@ -621,7 +624,7 @@
             </div>
         </section>
 
-        <!-- ==================== 5. قسم خروج الآبار ==================== -->
+        <!-- 5. قسم خروج الآبار -->
         <section id="section-wells" class="hidden space-y-5">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 h-fit">
@@ -750,7 +753,7 @@
 
     </main>
 
-    <!-- شريط التنقل السفلي الثابت للهواتف -->
+    <!-- شريط التنقل السفلي للهواتف -->
     <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_15px_rgba(0,0,0,0.06)] z-30 grid grid-cols-5 py-1.5 px-0.5">
         <button type="button" onclick="switchTab('dashboard')" id="mob-nav-dashboard" class="mob-tab-btn flex flex-col items-center justify-center py-1.5 text-agri-700 font-extrabold">
             <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
@@ -774,7 +777,50 @@
         </button>
     </nav>
 
-    <!-- ==================== نافذة اختيار هوية المستخدم على الهاتف ==================== -->
+    <!-- نافذة تسجيل دخول المزرعة أو الإدارة -->
+    <div id="farm-login-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="p-4 bg-sky-800 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-5 h-5 text-sky-200"></i>
+                    <h3 class="font-bold text-base">تسجيل دخول المزرعة</h3>
+                </div>
+                <button type="button" onclick="closeFarmLoginModal()" class="p-1 hover:bg-white/20 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="farm-login-form" onsubmit="handleFarmLoginSubmit(event)" class="p-4 space-y-4">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    أدخل البريد الإلكتروني المخصص لمزرعتك والرقم السري الذي أنشأته لها، أو البريد الإلكتروني العام للإدارة لعرض جميع المزارع.
+                </p>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
+                    <input type="email" id="farm-login-email" required placeholder="مثال: lina1@lina.test" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-sky-600" dir="ltr">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">الرقم السري</label>
+                    <input type="password" id="farm-login-password" required placeholder="••••••••" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-sky-600" dir="ltr">
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-[11px] text-slate-600 leading-relaxed space-y-1">
+                    <strong class="text-slate-800 block">البريد الإلكتروني المعتمد لكل مزرعة:</strong>
+                    <div>• <strong>لينا 1:</strong> lina1@lina.test</div>
+                    <div>• <strong>لينا 2:</strong> lina2@lina.test</div>
+                    <div>• <strong>لينا 3 أ:</strong> lina3a@lina.test</div>
+                    <div>• <strong>لينا 3 ب:</strong> lina3b@lina.test</div>
+                    <div>• <strong>لينا 5:</strong> lina5@lina.test</div>
+                    <div>• <strong>لينا 5 أ:</strong> lina5a@lina.test</div>
+                    <div>• <strong>لينا 5 ب:</strong> lina5b@lina.test</div>
+                    <div>• <strong>لينا 4:</strong> lina4@lina.test</div>
+                    <div>• <strong>لينا 7:</strong> lina7@lina.test</div>
+                    <div class="text-sky-800 font-bold pt-1 border-t border-slate-200">• البريد العام للإدارة (كل المزارع): elbry@lina.test</div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeFarmLoginModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs">إغلاق</button>
+                    <button type="submit" id="btn-farm-login" class="px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs shadow-sm">دخول</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة تحديد الهوية -->
     <div id="identity-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
             <div class="p-4 bg-agri-800 text-white flex items-center justify-between">
@@ -800,7 +846,7 @@
         </div>
     </div>
 
-    <!-- ==================== نافذة المتصلين النشطين الآن ==================== -->
+    <!-- نافذة المتصلين النشطين -->
     <div id="online-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
             <div class="p-4 bg-emerald-800 text-white flex items-center justify-between">
@@ -814,7 +860,7 @@
         </div>
     </div>
 
-    <!-- ==================== نافذة تخصيص أسماء الفريق والمزارع ==================== -->
+    <!-- نافذة تخصيص الفريق والمزارع -->
     <div id="team-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
             <div class="p-4 bg-agri-800 text-white flex items-center justify-between">
@@ -843,22 +889,14 @@
         </div>
     </div>
 
-    <!-- ==================== المنطق البرمجي والمزامنة اللحظية ==================== -->
+    <!-- سكربت التشغيل والمزامنة اللحظية -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, addDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'agri-field-ops-lina-v1';
-       const firebaseConfig = {
-  apiKey: "AIzaSyBSYbToBBKgMUz-arI1k-TQQs9ftXfY6t4",
-  authDomain: "agri-field-ops.firebaseapp.com",
-  databaseURL: "https://agri-field-ops-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "agri-field-ops",
-  storageBucket: "agri-field-ops.firebasestorage.app",
-  messagingSenderId: "1054433899942",
-  appId: "1:1054433899942:web:55a82f05ed7d0e594f0b67"
-};
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
 
         let db = null;
         let auth = null;
@@ -870,14 +908,30 @@
         const DEVICE_SESSION_ID = sessionStorage.getItem('agri_device_id') || ('DEV-' + Math.random().toString(36).substring(2, 10));
         sessionStorage.setItem('agri_device_id', DEVICE_SESSION_ID);
 
-        const LOCAL_STORAGE_KEY = 'agri_lina_ops_cache_v1';
-        const IDENTITY_STORAGE_KEY = 'agri_lina_user_identity_v1';
+        const LOCAL_STORAGE_KEY = 'agri_lina_ops_cache_v27';
+        const IDENTITY_STORAGE_KEY = 'agri_lina_user_identity_v27';
+        const FARM_SESSION_STORAGE_KEY = 'agri_lina_farm_session_v27';
+
+        // أسماء البريد الإلكتروني المخصصة لكل مزرعة (أضف البريد العام للإدارة عند اختياره)
+        const FARM_ACCOUNTS = {
+            'lina1@lina.test': { email: 'lina1@lina.test', unitId: 'UNIT-LINA-1-2', farm: 'لينا 1', sector: 'لينا 1، 2', allFarms: false },
+            'lina2@lina.test': { email: 'lina2@lina.test', unitId: 'UNIT-LINA-2', farm: 'لينا 2', sector: 'لينا 1، 2', allFarms: false },
+            'lina3a@lina.test': { email: 'lina3a@lina.test', unitId: 'UNIT-LINA-3A', farm: 'لينا 3 أ', sector: 'لينا 3', allFarms: false },
+            'lina3b@lina.test': { email: 'lina3b@lina.test', unitId: 'UNIT-LINA-3B', farm: 'لينا 3 ب', sector: 'لينا 3', allFarms: false },
+            'lina5@lina.test': { email: 'lina5@lina.test', unitId: 'UNIT-LINA-5', farm: 'لينا 5', sector: 'لينا 5', allFarms: false },
+            'lina5a@lina.test': { email: 'lina5a@lina.test', unitId: 'UNIT-LINA-5A', farm: 'لينا 5 أ', sector: 'لينا 5', allFarms: false },
+            'lina5b@lina.test': { email: 'lina5b@lina.test', unitId: 'UNIT-LINA-5B', farm: 'لينا 5 ب', sector: 'لينا 5', allFarms: false },
+            'lina4@lina.test': { email: 'lina4@lina.test', unitId: 'UNIT-LINA-4', farm: 'لينا 4', sector: 'لينا 4، 7', allFarms: false },
+            'lina7@lina.test': { email: 'lina7@lina.test', unitId: 'UNIT-LINA-7', farm: 'لينا 7', sector: 'لينا 4، 7', allFarms: false },
+            'elbry@lina.test': { email: 'elbry@lina.test', unitId: 'ALL', farm: 'جميع المزارع', sector: 'الكل', allFarms: true }
+        };
 
         const DEFAULT_UNITS = [
             {
                 id: 'UNIT-LINA-1-2',
                 sector: 'لينا 1، 2',
                 farm: 'لينا 1',
+                crop: 'موالح',
                 leadEngineerId: 'MEM-101',
                 members: [
                     { id: 'MEM-101', name: 'محمد عبدالعاطي صقر', role: 'مهندس الري' },
@@ -889,6 +943,7 @@
                 id: 'UNIT-LINA-2',
                 sector: 'لينا 1، 2',
                 farm: 'لينا 2',
+                crop: 'عنب',
                 leadEngineerId: 'MEM-201',
                 members: [
                     { id: 'MEM-201', name: 'فارس عمر', role: 'مهندس الري' },
@@ -900,6 +955,7 @@
                 id: 'UNIT-LINA-3A',
                 sector: 'لينا 3',
                 farm: 'لينا 3 أ',
+                crop: 'نخيل',
                 leadEngineerId: 'MEM-301',
                 members: [
                     { id: 'MEM-301', name: 'محمد سامي', role: 'مهندس الري' },
@@ -911,6 +967,7 @@
                 id: 'UNIT-LINA-3B',
                 sector: 'لينا 3',
                 farm: 'لينا 3 ب',
+                crop: 'مانجو',
                 leadEngineerId: 'MEM-311',
                 members: [
                     { id: 'MEM-311', name: 'فارس سلامة حامد', role: 'مهندس الري' },
@@ -922,6 +979,7 @@
                 id: 'UNIT-LINA-5',
                 sector: 'لينا 5',
                 farm: 'لينا 5',
+                crop: 'زيتون',
                 leadEngineerId: 'MEM-501',
                 members: [
                     { id: 'MEM-501', name: 'محمد غازي', role: 'مهندس الري' }
@@ -931,6 +989,7 @@
                 id: 'UNIT-LINA-5A',
                 sector: 'لينا 5',
                 farm: 'لينا 5 أ',
+                crop: 'رمان',
                 leadEngineerId: 'MEM-501',
                 members: [
                     { id: 'MEM-512', name: 'رجب الشحات', role: 'فني الري' },
@@ -941,6 +1000,7 @@
                 id: 'UNIT-LINA-5B',
                 sector: 'لينا 5',
                 farm: 'لينا 5 ب',
+                crop: 'خضر وصوب',
                 leadEngineerId: 'MEM-501',
                 members: [
                     { id: 'MEM-522', name: 'أحمد محجوب', role: 'فني الري' },
@@ -951,6 +1011,7 @@
                 id: 'UNIT-LINA-4',
                 sector: 'لينا 4، 7',
                 farm: 'لينا 4',
+                crop: 'موالح',
                 leadEngineerId: 'MEM-401',
                 members: [
                     { id: 'MEM-401', name: 'أحمد صلاح الدين', role: 'مهندس الري' },
@@ -962,6 +1023,7 @@
                 id: 'UNIT-LINA-7',
                 sector: 'لينا 4، 7',
                 farm: 'لينا 7',
+                crop: 'نخيل',
                 leadEngineerId: 'MEM-701',
                 members: [
                     { id: 'MEM-701', name: 'طارق السيد البري', role: 'مهندس الري' },
@@ -1001,15 +1063,51 @@
             }
         }
 
+        function loadSavedFarmSession() {
+            try {
+                const raw = localStorage.getItem(FARM_SESSION_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function saveFarmSession(sessionObj) {
+            try {
+                if (sessionObj) {
+                    localStorage.setItem(FARM_SESSION_STORAGE_KEY, JSON.stringify(sessionObj));
+                } else {
+                    localStorage.removeItem(FARM_SESSION_STORAGE_KEY);
+                }
+            } catch (e) {}
+        }
+
+        function resolveFarmAccount(email) {
+            const cleanEmail = String(email || '').trim().toLowerCase();
+            if (!cleanEmail) return null;
+            if (FARM_ACCOUNTS[cleanEmail]) return { ...FARM_ACCOUNTS[cleanEmail] };
+            return null;
+        }
+
+        function getLockedFarmAccount() {
+            const acc = window.appState && window.appState.farmAccount;
+            if (!acc || acc.allFarms || !acc.farm || acc.unitId === 'ALL') return null;
+            return acc;
+        }
+
         const cached = loadLocalFallback();
+
         window.appState = {
-            units: (cached && Array.isArray(cached.units) && cached.units.length) ? cached.units : JSON.parse(JSON.stringify(DEFAULT_UNITS)),
+            units: (cached && Array.isArray(cached.units) && cached.units.length > 0)
+                ? cached.units
+                : JSON.parse(JSON.stringify(DEFAULT_UNITS)),
             attendance: (cached && Array.isArray(cached.attendance)) ? cached.attendance : [],
             irrigation: (cached && Array.isArray(cached.irrigation)) ? cached.irrigation : [],
             reports: (cached && Array.isArray(cached.reports)) ? cached.reports : [],
             wells: (cached && Array.isArray(cached.wells)) ? cached.wells : [],
             presence: [],
-            activeIdentity: loadSavedIdentity()
+            activeIdentity: loadSavedIdentity(),
+            farmAccount: loadSavedFarmSession()
         };
 
         function getTodayStr() {
@@ -1097,22 +1195,34 @@
             const farmEl = document.getElementById(farmId);
             if (!sectorEl || !farmEl) return;
 
+            const locked = getLockedFarmAccount();
+            const targetFarm = locked ? locked.farm : preferredFarm;
+            const targetSector = locked ? locked.sector : preferredSector;
+
             const sectors = getUniqueSectors();
             sectorEl.innerHTML = sectors.map(s => `<option value="${s}">${s}</option>`).join('');
 
-            const chosenSector = (preferredSector && sectors.includes(preferredSector))
-                ? preferredSector
-                : (preferredFarm ? getSectorByFarm(preferredFarm) : (sectors[0] || ''));
+            const chosenSector = (targetSector && sectors.includes(targetSector))
+                ? targetSector
+                : (targetFarm ? getSectorByFarm(targetFarm) : (sectors[0] || ''));
 
             if (chosenSector) sectorEl.value = chosenSector;
 
             const farms = getFarmsBySector(chosenSector);
             farmEl.innerHTML = farms.map(f => `<option value="${f}">${f}</option>`).join('');
 
-            if (preferredFarm && farms.includes(preferredFarm)) {
-                farmEl.value = preferredFarm;
+            if (targetFarm && farms.includes(targetFarm)) {
+                farmEl.value = targetFarm;
             } else if (farms.length > 0) {
                 farmEl.value = farms[0];
+            }
+
+            if (locked) {
+                sectorEl.disabled = true;
+                farmEl.disabled = true;
+            } else {
+                sectorEl.disabled = false;
+                farmEl.disabled = false;
             }
         }
 
@@ -1166,6 +1276,15 @@
         }
 
         window.handleLocationChange = function(prefix, changedField) {
+            const locked = getLockedFarmAccount();
+            if (locked) {
+                populateSectorAndFarmSelects(`${prefix}-sector`, `${prefix}-farm`, locked.sector, locked.farm);
+                if (prefix === 'rep') {
+                    syncReportStaffByFarm(locked.farm);
+                }
+                return;
+            }
+
             const sectorEl = document.getElementById(`${prefix}-sector`);
             const farmEl = document.getElementById(`${prefix}-farm`);
             if (!sectorEl || !farmEl) return;
@@ -1186,6 +1305,148 @@
             if (prefix === 'rep') {
                 syncReportStaffByFarm(farmEl.value);
             }
+        };
+
+        function applyFarmSessionUI() {
+            const locked = getLockedFarmAccount();
+            const acc = window.appState && window.appState.farmAccount;
+            const authLabel = document.getElementById('farm-auth-label');
+            const sessionText = document.getElementById('farm-session-text');
+            const logoutBtn = document.getElementById('farm-logout-btn');
+            const bannerActionBtn = document.getElementById('farm-banner-action-btn');
+
+            if (locked) {
+                if (authLabel) authLabel.textContent = `مزرعة ${locked.farm}`;
+                if (sessionText) {
+                    sessionText.textContent = `تم تسجيل الدخول على مزرعة (${locked.farm} — قطاع ${locked.sector}) — الإدخال والعرض مقتصران على مزرعتك فقط.`;
+                }
+                if (logoutBtn) logoutBtn.classList.remove('hidden');
+                if (bannerActionBtn) bannerActionBtn.classList.add('hidden');
+            } else if (acc && acc.allFarms) {
+                if (authLabel) authLabel.textContent = 'الإدارة (كل المزارع)';
+                if (sessionText) {
+                    sessionText.textContent = `تم تسجيل الدخول بحساب الإدارة (${acc.email}) — صلاحية الوصول إلى جميع المزارع والبيانات مفعّلة.`;
+                }
+                if (logoutBtn) logoutBtn.classList.remove('hidden');
+                if (bannerActionBtn) bannerActionBtn.classList.add('hidden');
+            } else {
+                if (authLabel) authLabel.textContent = 'دخول المزرعة';
+                if (sessionText) {
+                    sessionText.textContent = 'سجّل دخول المزرعة بالبريد وكلمة المرور لقصر الإدخال والعرض على مزرعتك فقط، أو ادخل بحساب الإدارة لعرض كل المزارع.';
+                }
+                if (logoutBtn) logoutBtn.classList.add('hidden');
+                if (bannerActionBtn) bannerActionBtn.classList.remove('hidden');
+            }
+
+            const dashSectorFilter = document.getElementById('dash-sector-filter');
+            if (dashSectorFilter) {
+                if (locked) {
+                    const matchedUnit = window.appState.units.find(u => u.id === locked.unitId || u.farm === locked.farm);
+                    if (matchedUnit) dashSectorFilter.value = matchedUnit.id;
+                    dashSectorFilter.disabled = true;
+                } else {
+                    dashSectorFilter.disabled = false;
+                }
+            }
+
+            ['irr', 'rep', 'well'].forEach(prefix => {
+                const secEl = document.getElementById(`${prefix}-sector`);
+                const farmEl = document.getElementById(`${prefix}-farm`);
+                if (locked) {
+                    populateSectorAndFarmSelects(`${prefix}-sector`, `${prefix}-farm`, locked.sector, locked.farm);
+                    if (secEl) secEl.disabled = true;
+                    if (farmEl) farmEl.disabled = true;
+                } else {
+                    if (secEl) secEl.disabled = false;
+                    if (farmEl) farmEl.disabled = false;
+                }
+            });
+
+            if (locked) {
+                syncReportStaffByFarm(locked.farm);
+            }
+        }
+
+        window.openFarmLoginModal = function() {
+            const modal = document.getElementById('farm-login-modal');
+            if (!modal) return;
+            const emailInput = document.getElementById('farm-login-email');
+            const passInput = document.getElementById('farm-login-password');
+            if (emailInput && window.appState.farmAccount && window.appState.farmAccount.email) {
+                emailInput.value = window.appState.farmAccount.email;
+            }
+            if (passInput) passInput.value = '';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeFarmLoginModal = function() {
+            const modal = document.getElementById('farm-login-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.handleFarmLoginSubmit = async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-farm-login');
+            if (btn) btn.disabled = true;
+
+            try {
+                const email = String(document.getElementById('farm-login-email').value || '').trim().toLowerCase();
+                const password = String(document.getElementById('farm-login-password').value || '');
+
+                if (!email || !password) {
+                    showToast('يرجى إدخال البريد الإلكتروني والرقم السري', 'error');
+                    return;
+                }
+
+                const mappedAccount = resolveFarmAccount(email);
+                if (!mappedAccount) {
+                    showToast('هذا البريد غير مسجل ضمن قائمة المزارع أو الإدارة', 'error');
+                    return;
+                }
+
+                if (auth) {
+                    await signInWithEmailAndPassword(auth, email, password);
+                }
+
+                window.appState.farmAccount = mappedAccount;
+                saveFarmSession(mappedAccount);
+                closeFarmLoginModal();
+                populateDropdowns();
+                applyFarmSessionUI();
+                renderAll();
+                showToast(
+                    mappedAccount.allFarms
+                        ? 'تم تسجيل الدخول بحساب الإدارة العام (كل المزارع)'
+                        : `تم تسجيل الدخول على ${mappedAccount.farm}`
+                );
+            } catch (err) {
+                console.error('Farm login error:', err);
+                showToast('تأكد من صحة البريد الإلكتروني والرقم السري وتفعيل الحساب في Firebase', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        };
+
+        window.logoutFarmAccount = async function() {
+            window.appState.farmAccount = null;
+            saveFarmSession(null);
+            if (auth) {
+                try {
+                    await signOut(auth);
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                } catch (e) {}
+            }
+            populateDropdowns();
+            applyFarmSessionUI();
+            renderAll();
+            showToast('تم تسجيل الخروج من الحساب');
         };
 
         window.showToast = function(message, type = 'success') {
@@ -1244,13 +1505,23 @@
         }
 
         function applyIdentityUI() {
+            const locked = getLockedFarmAccount();
             const idObj = window.appState.activeIdentity;
             const labelEl = document.getElementById('active-user-label');
             const bannerEl = document.getElementById('identity-banner');
-            if (idObj) {
+
+            if (locked) {
+                if (bannerEl) bannerEl.classList.remove('hidden');
+            } else if (idObj) {
                 if (labelEl) labelEl.textContent = idObj.name;
                 if (bannerEl) bannerEl.classList.add('hidden');
+            } else {
+                if (labelEl) labelEl.textContent = 'تحديد هويتي';
+                if (bannerEl) bannerEl.classList.remove('hidden');
+            }
 
+            if (idObj && !locked) {
+                if (labelEl) labelEl.textContent = idObj.name;
                 const attPerson = document.getElementById('att-person');
                 if (attPerson && Array.from(attPerson.options).some(o => o.value === idObj.id)) {
                     attPerson.value = idObj.id;
@@ -1283,19 +1554,23 @@
                         idObj.role && idObj.role.includes('سباك') ? idObj.name : undefined
                     );
                 }
-            } else {
-                if (labelEl) labelEl.textContent = 'تحديد هويتي';
-                if (bannerEl) bannerEl.classList.remove('hidden');
+            } else if (idObj && locked) {
+                if (labelEl) labelEl.textContent = idObj.name;
             }
         }
 
         window.openIdentityModal = function() {
             const select = document.getElementById('identity-select');
-            const members = getAllMembersFlat();
-            select.innerHTML = members.map(m =>
+            const locked = getLockedFarmAccount();
+            const members = locked
+                ? getAllMembersFlat().filter(m => m.farm === locked.farm || m.unitId === locked.unitId)
+                : getAllMembersFlat();
+            const listToUse = members.length > 0 ? members : getAllMembersFlat();
+
+            select.innerHTML = listToUse.map(m =>
                 `<option value="${m.id}">${m.name} — ${m.role} (${m.farm} | قطاع ${m.sector})</option>`
             ).join('');
-            if (window.appState.activeIdentity && members.some(m => m.id === window.appState.activeIdentity.id)) {
+            if (window.appState.activeIdentity && listToUse.some(m => m.id === window.appState.activeIdentity.id)) {
                 select.value = window.appState.activeIdentity.id;
             }
             const modal = document.getElementById('identity-modal');
@@ -1327,17 +1602,30 @@
         };
 
         window.populateDropdowns = function() {
+            const locked = getLockedFarmAccount();
+            const visibleUnits = locked
+                ? window.appState.units.filter(u => u.id === locked.unitId || u.farm === locked.farm)
+                : window.appState.units;
+            const unitsForSelect = visibleUnits.length > 0 ? visibleUnits : window.appState.units;
+
             const dashSector = document.getElementById('dash-sector-filter');
             const currentSectorVal = dashSector.value;
-            dashSector.innerHTML = `<option value="ALL">جميع القطاعات والمزارع (${window.appState.units.length})</option>` +
-                window.appState.units.map(u => `<option value="${u.id}">${u.farm} — قطاع ${u.sector}</option>`).join('');
-            if (currentSectorVal && (currentSectorVal === 'ALL' || window.appState.units.some(u => u.id === currentSectorVal))) {
-                dashSector.value = currentSectorVal;
+            dashSector.innerHTML = (locked ? '' : `<option value="ALL">جميع القطاعات والمزارع (${window.appState.units.length})</option>`) +
+                unitsForSelect.map(u => `<option value="${u.id}">${u.farm} — قطاع ${u.sector}</option>`).join('');
+
+            if (locked) {
+                dashSector.value = unitsForSelect[0].id;
+                dashSector.disabled = true;
+            } else {
+                dashSector.disabled = false;
+                if (currentSectorVal && (currentSectorVal === 'ALL' || window.appState.units.some(u => u.id === currentSectorVal))) {
+                    dashSector.value = currentSectorVal;
+                }
             }
 
             const attPerson = document.getElementById('att-person');
-            attPerson.innerHTML = window.appState.units.map(u => `
-                <optgroup label="${u.farm} (قطاع ${u.sector})">
+            attPerson.innerHTML = unitsForSelect.map(u => `
+                <optgroup label="📍 ${u.farm} (قطاع ${u.sector})">
                     ${u.members.map(m => `
                         <option value="${m.id}" data-role="${m.role}" data-sector="${u.sector}" data-farm="${u.farm}" data-unit-id="${u.id}" data-lead-id="${u.leadEngineerId}">
                             ${m.name} — ${m.role} (${u.farm})
@@ -1347,28 +1635,36 @@
             `).join('');
             onAttendancePersonChange();
 
-            const engineers = getAllEngineers();
-            const engOptions = engineers.map(e =>
+            const allEngineers = getAllEngineers();
+            const filteredEngineers = locked
+                ? allEngineers.filter(e => e.farm === locked.farm || (e.farmsText && e.farmsText.includes(locked.farm)))
+                : allEngineers;
+            const engineersForSelect = filteredEngineers.length > 0 ? filteredEngineers : allEngineers;
+
+            const engOptions = engineersForSelect.map(e =>
                 `<option value="${e.id}" data-name="${e.name}" data-sector="${e.sector}" data-farm="${e.farm}" data-farms-text="${e.farmsText}">${e.name} — ${e.role} (${e.farmsText})</option>`
             ).join('');
 
             document.getElementById('irr-engineer').innerHTML = engOptions;
             document.getElementById('rep-engineer').innerHTML = engOptions;
 
-            const currentIrrSector = document.getElementById('irr-sector').value;
-            const currentIrrFarm = document.getElementById('irr-farm').value;
-            const currentRepSector = document.getElementById('rep-sector').value;
-            const currentRepFarm = document.getElementById('rep-farm').value;
-            const currentWellSector = document.getElementById('well-sector').value;
-            const currentWellFarm = document.getElementById('well-farm').value;
+            const currentIrrSector = locked ? locked.sector : document.getElementById('irr-sector').value;
+            const currentIrrFarm = locked ? locked.farm : document.getElementById('irr-farm').value;
+            const currentRepSector = locked ? locked.sector : document.getElementById('rep-sector').value;
+            const currentRepFarm = locked ? locked.farm : document.getElementById('rep-farm').value;
+            const currentWellSector = locked ? locked.sector : document.getElementById('well-sector').value;
+            const currentWellFarm = locked ? locked.farm : document.getElementById('well-farm').value;
 
             populateSectorAndFarmSelects('irr-sector', 'irr-farm', currentIrrSector, currentIrrFarm);
             populateSectorAndFarmSelects('rep-sector', 'rep-farm', currentRepSector, currentRepFarm);
             populateSectorAndFarmSelects('well-sector', 'well-farm', currentWellSector, currentWellFarm);
 
-            onIrrEngineerChange();
-            onRepEngineerChange();
-            syncReportStaffByFarm(document.getElementById('rep-farm').value);
+            if (!locked) {
+                onIrrEngineerChange();
+                onRepEngineerChange();
+            }
+            syncReportStaffByFarm(locked ? locked.farm : document.getElementById('rep-farm').value);
+            applyFarmSessionUI();
             applyIdentityUI();
         };
 
@@ -1382,7 +1678,6 @@
             const sector = opt.getAttribute('data-sector') || '';
             const farm = opt.getAttribute('data-farm') || '';
             const unitId = opt.getAttribute('data-unit-id') || '';
-            const leadId = opt.getAttribute('data-lead-id') || '';
 
             document.getElementById('att-person-meta').textContent =
                 `المسمى الوظيفي: ${role} | المزرعة: ${farm} | القطاع: ${sector}`;
@@ -1409,6 +1704,7 @@
         };
 
         window.onIrrEngineerChange = function() {
+            if (getLockedFarmAccount()) return;
             const select = document.getElementById('irr-engineer');
             const opt = select && select.options[select.selectedIndex];
             if (!opt) return;
@@ -1419,6 +1715,7 @@
         };
 
         window.onRepEngineerChange = function() {
+            if (getLockedFarmAccount()) return;
             const select = document.getElementById('rep-engineer');
             const opt = select && select.options[select.selectedIndex];
             if (!opt) return;
@@ -1592,13 +1889,14 @@
                     return;
                 }
 
+                const locked = getLockedFarmAccount();
                 const engSelect = document.getElementById('irr-engineer');
                 const engOpt = engSelect.options[engSelect.selectedIndex];
                 const date = document.getElementById('irr-date').value;
                 const engineerId = engSelect.value;
                 const engineerName = engOpt ? (engOpt.getAttribute('data-name') || engOpt.textContent) : '';
-                const farm = (document.getElementById('irr-farm').value || '').trim();
-                const sector = (document.getElementById('irr-sector').value || '').trim();
+                const farm = locked ? locked.farm : (document.getElementById('irr-farm').value || '').trim();
+                const sector = locked ? locked.sector : (document.getElementById('irr-sector').value || '').trim();
                 const notes = (document.getElementById('irr-notes').value || '').trim() || '-';
 
                 const now = new Date();
@@ -1657,11 +1955,12 @@
             if (btn) btn.disabled = true;
 
             try {
+                const locked = getLockedFarmAccount();
                 const engSelect = document.getElementById('rep-engineer');
                 const engOpt = engSelect && engSelect.options[engSelect.selectedIndex];
                 const date = document.getElementById('rep-date').value;
-                const sector = (document.getElementById('rep-sector').value || '').trim();
-                const farm = (document.getElementById('rep-farm').value || '').trim();
+                const sector = locked ? locked.sector : (document.getElementById('rep-sector').value || '').trim();
+                const farm = locked ? locked.farm : (document.getElementById('rep-farm').value || '').trim();
                 const engineerId = engSelect ? engSelect.value : '';
                 const engineerName = engOpt ? (engOpt.getAttribute('data-name') || engOpt.textContent) : '';
                 const techName = (document.getElementById('rep-tech-name').value || '').trim();
@@ -1726,10 +2025,11 @@
             if (btn) btn.disabled = true;
 
             try {
+                const locked = getLockedFarmAccount();
                 const exitDate = document.getElementById('well-exit-date').value;
                 const reportDate = document.getElementById('well-report-date').value;
-                const sector = (document.getElementById('well-sector').value || '').trim();
-                const farm = (document.getElementById('well-farm').value || '').trim();
+                const sector = locked ? locked.sector : (document.getElementById('well-sector').value || '').trim();
+                const farm = locked ? locked.farm : (document.getElementById('well-farm').value || '').trim();
                 const stage = (document.getElementById('well-stage').value || '').trim();
                 const device = (document.getElementById('well-device').value || '').trim();
                 const wellName = (document.getElementById('well-name').value || '').trim();
@@ -1827,6 +2127,7 @@
         };
 
         window.renderAll = function() {
+            applyFarmSessionUI();
             renderDashboard();
             renderAttendanceTable();
             renderIrrigationTable();
@@ -1838,7 +2139,16 @@
             }
         };
 
+        function matchesFarmAccount(farmText, sectorText) {
+            const locked = getLockedFarmAccount();
+            if (!locked) return true;
+            const combined = `${farmText || ''} ${sectorText || ''}`.trim();
+            if (!combined) return false;
+            return combined === locked.farm || combined.includes(locked.farm);
+        }
+
         function matchesUnitFilter(unitId, farmText, sectorText) {
+            if (!matchesFarmAccount(farmText, sectorText)) return false;
             if (!unitId || unitId === 'ALL') return true;
             const unit = window.appState.units.find(u => u.id === unitId);
             if (!unit) return true;
@@ -1847,8 +2157,10 @@
         }
 
         window.renderDashboard = function() {
+            const locked = getLockedFarmAccount();
             const filterDate = document.getElementById('dash-date-filter').value;
-            const filterUnit = document.getElementById('dash-sector-filter').value;
+            const matchedUnit = locked ? window.appState.units.find(u => u.id === locked.unitId || u.farm === locked.farm) : null;
+            const filterUnit = matchedUnit ? matchedUnit.id : document.getElementById('dash-sector-filter').value;
 
             const dayAtt = window.appState.attendance.filter(a =>
                 (!filterDate || a.date === filterDate) && matchesUnitFilter(filterUnit, a.farm, a.sector)
@@ -1901,14 +2213,19 @@
             document.getElementById('stat-water-total').textContent = dayIrr.length;
             document.getElementById('stat-hours-total').textContent = uniqueIrrFarms.size;
 
+            const totalEngineersInScope = locked
+                ? getAllEngineers().filter(e => e.farm === locked.farm || (e.farmsText && e.farmsText.includes(locked.farm))).length
+                : getAllEngineers().length;
             document.getElementById('stat-reports-count').textContent = dayRep.length;
-            document.getElementById('stat-reports-total').textContent = `/ ${getAllEngineers().length}`;
+            document.getElementById('stat-reports-total').textContent = `/ ${Math.max(1, totalEngineersInScope)}`;
             document.getElementById('stat-alerts-count').textContent = absentCount;
 
             const sectorsGrid = document.getElementById('sectors-status-grid');
-            const unitsToShow = filterUnit === 'ALL'
-                ? window.appState.units
-                : window.appState.units.filter(u => u.id === filterUnit);
+            const unitsToShow = locked
+                ? window.appState.units.filter(u => u.id === locked.unitId || u.farm === locked.farm)
+                : (filterUnit === 'ALL'
+                    ? window.appState.units
+                    : window.appState.units.filter(u => u.id === filterUnit));
 
             sectorsGrid.innerHTML = unitsToShow.map(u => {
                 const hasAtt = window.appState.attendance.some(a =>
@@ -1967,7 +2284,7 @@
                     type: 'تقرير عمل',
                     badge: 'bg-amber-100 text-amber-800',
                     location: `${r.farm || '-'} (${r.sector || '-'})`,
-                    person: r.engineerName || 'تقرير قطاع',
+                    person: r.engineerName || 'تقرير مزرعة',
                     summary: r.engineerTasks || r.techTasks || r.plumberTasks || '-'
                 })),
                 ...dayWells.map(w => ({
@@ -2000,7 +2317,9 @@
 
         window.renderAttendanceTable = function() {
             const filterDate = document.getElementById('att-filter-date').value;
-            const list = window.appState.attendance.filter(a => !filterDate || a.date === filterDate);
+            const list = window.appState.attendance.filter(a =>
+                (!filterDate || a.date === filterDate) && matchesFarmAccount(a.farm, a.sector)
+            );
             const tbody = document.getElementById('attendance-tbody');
 
             if (list.length === 0) {
@@ -2047,7 +2366,9 @@
 
         window.renderIrrigationTable = function() {
             const filterDate = document.getElementById('irr-filter-date').value;
-            const list = window.appState.irrigation.filter(i => !filterDate || i.date === filterDate);
+            const list = window.appState.irrigation.filter(i =>
+                (!filterDate || i.date === filterDate) && matchesFarmAccount(i.farm, i.sector)
+            );
             const tbody = document.getElementById('irrigation-tbody');
 
             if (list.length === 0) {
@@ -2094,7 +2415,9 @@
 
         window.renderWorkReportsList = function() {
             const filterDate = document.getElementById('rep-filter-date').value;
-            const list = window.appState.reports.filter(r => !filterDate || r.date === filterDate);
+            const list = window.appState.reports.filter(r =>
+                (!filterDate || r.date === filterDate) && matchesFarmAccount(r.farm, r.sector)
+            );
             const container = document.getElementById('work-reports-container');
 
             if (list.length === 0) {
@@ -2148,7 +2471,9 @@
 
         window.renderWellExitsTable = function() {
             const filterDate = document.getElementById('well-filter-date').value;
-            const list = window.appState.wells.filter(w => !filterDate || (w.exitDate || w.date) === filterDate);
+            const list = window.appState.wells.filter(w =>
+                (!filterDate || (w.exitDate || w.date) === filterDate) && matchesFarmAccount(w.farm, w.sector)
+            );
             const tbody = document.getElementById('wells-tbody');
 
             if (list.length === 0) {
@@ -2194,11 +2519,12 @@
 
         async function updateMyPresence() {
             const idObj = window.appState.activeIdentity;
+            const locked = getLockedFarmAccount();
             const entry = {
                 deviceId: DEVICE_SESSION_ID,
-                userName: idObj ? idObj.name : 'مستخدم ميداني',
-                role: idObj ? idObj.role : 'متصفح نشط',
-                farm: idObj ? idObj.farm : 'عام',
+                userName: idObj ? idObj.name : (locked ? `مزرعة ${locked.farm}` : 'مستخدم ميداني'),
+                role: idObj ? idObj.role : (locked ? 'حساب مزرعة' : 'متصفح نشط'),
+                farm: locked ? locked.farm : (idObj ? idObj.farm : 'عام'),
                 lastSeen: Date.now()
             };
 
@@ -2254,8 +2580,13 @@
 
         window.openTeamModal = function() {
             const container = document.getElementById('team-editor-list');
-            container.innerHTML = window.appState.units.map((u, uIdx) => `
-                <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 space-y-3">
+            const locked = getLockedFarmAccount();
+            const editableUnits = window.appState.units
+                .map((u, uIdx) => ({ u, uIdx }))
+                .filter(({ u }) => !locked || u.id === locked.unitId || u.farm === locked.farm);
+
+            container.innerHTML = editableUnits.map(({ u, uIdx }) => `
+                <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 space-y-3" data-unit-idx="${uIdx}">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
                             <label class="block text-[11px] font-bold text-slate-500 mb-1">اسم المزرعة</label>
@@ -2266,13 +2597,36 @@
                             <input type="text" id="edit-unit-sector-${uIdx}" value="${u.sector || ''}" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-200">
-                        ${u.members.map((m, mIdx) => `
-                            <div class="bg-white p-2 rounded-lg border border-slate-200 space-y-1">
-                                <span class="block text-[10px] font-bold text-agri-700">${m.role}</span>
-                                <input type="text" id="edit-member-name-${uIdx}-${mIdx}" value="${m.name}" class="w-full px-2 py-1 rounded border border-slate-300 text-xs font-bold">
+
+                    <div id="edit-members-list-${uIdx}" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-200">
+                        ${u.members.map((m) => `
+                            <div class="edit-member-row bg-white p-2.5 rounded-xl border border-slate-200 flex items-center gap-2" data-member-id="${m.id}">
+                                <select class="edit-member-role px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold text-agri-800 bg-agri-50/60 shrink-0">
+                                    <option value="مهندس الري" ${m.role && m.role.includes('مهندس') ? 'selected' : ''}>مهندس الري</option>
+                                    <option value="فني الري" ${m.role && m.role.includes('فني') ? 'selected' : ''}>فني الري</option>
+                                    <option value="السباك" ${m.role && m.role.includes('سباك') ? 'selected' : ''}>السباك</option>
+                                </select>
+                                <input type="text" value="${m.name}" placeholder="الاسم..." class="edit-member-name w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold">
+                                <button type="button" onclick="removeTeamMemberRow(this)" title="حذف الفرد" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg shrink-0 transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
                             </div>
                         `).join('')}
+                    </div>
+
+                    <div class="pt-1 flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="addTeamMemberRow(${uIdx}, 'مهندس الري')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold flex items-center gap-1 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>إضافة مهندس ري</span>
+                        </button>
+                        <button type="button" onclick="addTeamMemberRow(${uIdx}, 'فني الري')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold flex items-center gap-1 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>إضافة فني ري</span>
+                        </button>
+                        <button type="button" onclick="addTeamMemberRow(${uIdx}, 'السباك')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-bold flex items-center gap-1 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>إضافة سباك</span>
+                        </button>
                     </div>
                 </div>
             `).join('');
@@ -2280,6 +2634,40 @@
             const modal = document.getElementById('team-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        };
+
+        window.addTeamMemberRow = function(uIdx, defaultRole = 'فني الري') {
+            const listEl = document.getElementById(`edit-members-list-${uIdx}`);
+            if (!listEl) return;
+            const newId = 'MEM-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5);
+            const row = document.createElement('div');
+            row.className = 'edit-member-row bg-white p-2.5 rounded-xl border border-agri-300 flex items-center gap-2';
+            row.setAttribute('data-member-id', newId);
+            row.innerHTML = `
+                <select class="edit-member-role px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold text-agri-800 bg-agri-50/60 shrink-0">
+                    <option value="مهندس الري" ${defaultRole === 'مهندس الري' ? 'selected' : ''}>مهندس الري</option>
+                    <option value="فني الري" ${defaultRole === 'فني الري' ? 'selected' : ''}>فني الري</option>
+                    <option value="السباك" ${defaultRole === 'السباك' ? 'selected' : ''}>السباك</option>
+                </select>
+                <input type="text" value="" placeholder="اكتب الاسم الجديد..." class="edit-member-name w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold">
+                <button type="button" onclick="removeTeamMemberRow(this)" title="حذف الفرد" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg shrink-0 transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+            `;
+            listEl.appendChild(row);
+            const input = row.querySelector('.edit-member-name');
+            if (input) input.focus();
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        };
+
+        window.removeTeamMemberRow = function(btnEl) {
+            const row = btnEl && btnEl.closest('.edit-member-row');
+            if (row) row.remove();
         };
 
         window.closeTeamModal = function() {
@@ -2289,15 +2677,44 @@
         };
 
         window.saveTeamConfig = async function() {
-            const updatedUnits = window.appState.units.map((u, uIdx) => ({
-                ...u,
-                farm: (document.getElementById(`edit-unit-farm-${uIdx}`).value || '').trim() || u.farm,
-                sector: (document.getElementById(`edit-unit-sector-${uIdx}`).value || '').trim() || u.sector,
-                members: u.members.map((m, mIdx) => ({
-                    ...m,
-                    name: (document.getElementById(`edit-member-name-${uIdx}-${mIdx}`).value || '').trim() || m.name
-                }))
-            }));
+            const updatedUnits = window.appState.units.map((u, uIdx) => {
+                const farmInput = document.getElementById(`edit-unit-farm-${uIdx}`);
+                const sectorInput = document.getElementById(`edit-unit-sector-${uIdx}`);
+                const membersContainer = document.getElementById(`edit-members-list-${uIdx}`);
+
+                if (!farmInput || !sectorInput || !membersContainer) {
+                    return u;
+                }
+
+                const newFarm = (farmInput.value || '').trim() || u.farm;
+                const newSector = (sectorInput.value || '').trim() || u.sector;
+
+                const memberRows = Array.from(membersContainer.querySelectorAll('.edit-member-row'));
+                const newMembers = memberRows.map((row, idx) => {
+                    const id = row.getAttribute('data-member-id') || `MEM-${Date.now()}-${idx}`;
+                    const roleSelect = row.querySelector('.edit-member-role');
+                    const nameInput = row.querySelector('.edit-member-name');
+                    return {
+                        id,
+                        role: roleSelect ? roleSelect.value : 'فني الري',
+                        name: nameInput ? (nameInput.value || '').trim() : ''
+                    };
+                }).filter(m => m.name.length > 0);
+
+                const firstEngineer = newMembers.find(m => m.role && m.role.includes('مهندس'));
+                const hasOldLead = newMembers.some(m => m.id === u.leadEngineerId);
+                const newLeadEngineerId = firstEngineer
+                    ? firstEngineer.id
+                    : (hasOldLead ? u.leadEngineerId : (newMembers[0]?.id || u.leadEngineerId));
+
+                return {
+                    ...u,
+                    farm: newFarm,
+                    sector: newSector,
+                    leadEngineerId: newLeadEngineerId,
+                    members: newMembers
+                };
+            });
 
             window.appState.units = updatedUnits;
             saveLocalFallback();
@@ -2362,18 +2779,24 @@
 
             if (type === 'attendance') {
                 headers = ['التاريخ', 'الاسم', 'المسمى الوظيفي', 'المزرعة', 'القطاع', 'نوع الحركة', 'الوقت', 'ملاحظات'];
-                rows = window.appState.attendance.map(a => [a.date, a.personName, a.role, a.farm, a.sector, a.status, a.timeStr, a.notes]);
+                rows = window.appState.attendance
+                    .filter(a => matchesFarmAccount(a.farm, a.sector))
+                    .map(a => [a.date, a.personName, a.role, a.farm, a.sector, a.status, a.timeStr, a.notes]);
                 filename = `سجل_الحضور_${getTodayStr()}.csv`;
             } else if (type === 'reports') {
                 headers = ['التاريخ', 'القطاع', 'المزرعة', 'مهندس الري', 'مهام مهندس الري', 'الفني', 'مهام الفني', 'السباك', 'مهام السباك', 'الملاحظات'];
-                rows = window.appState.reports.map(r => [r.date, r.sector, r.farm, r.engineerName, r.engineerTasks, r.techName, r.techTasks, r.plumberName, r.plumberTasks, r.notes]);
+                rows = window.appState.reports
+                    .filter(r => matchesFarmAccount(r.farm, r.sector))
+                    .map(r => [r.date, r.sector, r.farm, r.engineerName, r.engineerTasks, r.techName, r.techTasks, r.plumberName, r.plumberTasks, r.notes]);
                 filename = `تقارير_المهندسين_${getTodayStr()}.csv`;
             } else if (type === 'wells') {
                 headers = ['تاريخ الخروج', 'تاريخ التبليغ', 'القطاع', 'المزرعة', 'المرحلة', 'الجهاز', 'البير', 'سبب الخروج', 'ما تم تغييره', 'التصرف قبل', 'التصرف بعد'];
-                rows = window.appState.wells.map(w => [
-                    w.exitDate || w.date, w.reportDate, w.sector, w.farm, w.stage, w.device, w.wellName,
-                    w.reason, w.changedItems, w.actionBefore, w.actionAfter
-                ]);
+                rows = window.appState.wells
+                    .filter(w => matchesFarmAccount(w.farm, w.sector))
+                    .map(w => [
+                        w.exitDate || w.date, w.reportDate, w.sector, w.farm, w.stage, w.device, w.wellName,
+                        w.reason, w.changedItems, w.actionBefore, w.actionAfter
+                    ]);
                 filename = `سجل_خروج_الآبار_${getTodayStr()}.csv`;
             }
 
@@ -2403,7 +2826,7 @@
             if (!currentUser || !db) return;
 
             const statusText = document.getElementById('sync-status-text');
-            if (statusText) statusText.textContent = 'متصل بالسحابة لحظياً (مزامنة مباشرة)';
+            if (statusText) statusText.textContent = 'متصل بالسحابة لحظياً';
 
             updateMyPresence();
             setInterval(updateMyPresence, 45000);
@@ -2428,7 +2851,7 @@
                     snapshot.docChanges().forEach(chg => {
                         if (chg.type === 'added') {
                             const data = chg.doc.data();
-                            if (data.senderDevice !== DEVICE_SESSION_ID) {
+                            if (data.senderDevice !== DEVICE_SESSION_ID && matchesFarmAccount(data.farm, data.sector)) {
                                 playNotificationBeep();
                                 showToast(`تحديث حضور جديد: ${data.personName} (${data.status})`, 'live');
                             }
@@ -2453,7 +2876,7 @@
                     snapshot.docChanges().forEach(chg => {
                         if (chg.type === 'added') {
                             const data = chg.doc.data();
-                            if (data.senderDevice !== DEVICE_SESSION_ID) {
+                            if (data.senderDevice !== DEVICE_SESSION_ID && matchesFarmAccount(data.farm, data.sector)) {
                                 playNotificationBeep();
                                 showToast(`ملف ري جديد من ${data.engineerName} (${data.farm || data.sector})`, 'live');
                             }
@@ -2478,7 +2901,7 @@
                     snapshot.docChanges().forEach(chg => {
                         if (chg.type === 'added') {
                             const data = chg.doc.data();
-                            if (data.senderDevice !== DEVICE_SESSION_ID) {
+                            if (data.senderDevice !== DEVICE_SESSION_ID && matchesFarmAccount(data.farm, data.sector)) {
                                 playNotificationBeep();
                                 showToast(`تقرير عمل جديد (${data.farm || data.sector || ''})`, 'live');
                             }
@@ -2503,7 +2926,7 @@
                     snapshot.docChanges().forEach(chg => {
                         if (chg.type === 'added') {
                             const data = chg.doc.data();
-                            if (data.senderDevice !== DEVICE_SESSION_ID) {
+                            if (data.senderDevice !== DEVICE_SESSION_ID && matchesFarmAccount(data.farm, data.sector)) {
                                 playNotificationBeep();
                                 showToast(`خروج بئر جديد: ${data.wellName || ''} (${data.farm || ''})`, 'live');
                             }
@@ -2533,7 +2956,7 @@
 
             if (!firebaseConfig) {
                 const statusText = document.getElementById('sync-status-text');
-                if (statusText) statusText.textContent = 'وضع التخزين المحلي النشط (بدون إعدادات Firebase)';
+                if (statusText) statusText.textContent = 'وضع التخزين المحلي النشط';
                 return;
             }
 
